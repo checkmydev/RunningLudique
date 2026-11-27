@@ -8,11 +8,17 @@ test('partie d’arcade avec le coureur automatique', async ({ page }) => {
   await expect(page.getByTestId('btn-sauter')).toBeVisible();
   await expect(page.getByTestId('vitesse')).not.toHaveText('0.0');
 
+  const course = page.locator('.course');
+  await expect(course).toHaveAttribute('data-couloir', '0');
   await page.keyboard.press('ArrowLeft');
+  await expect(course).toHaveAttribute('data-couloir', '-1');
+  await page.getByTestId('btn-droite').click();
+  await expect(course).toHaveAttribute('data-couloir', '0');
   await page.keyboard.press('Space');
   await page.keyboard.press('KeyF');
-  await page.getByTestId('btn-droite').click();
-  await page.waitForTimeout(2000);
+
+  // Le premier objet est à 30 m (~10 s à la vitesse auto) : le score doit finir par monter.
+  await expect.poll(async () => Number(await page.getByTestId('score').textContent()), { timeout: 40_000 }).toBeGreaterThan(0);
 
   await page.getByTestId('terminer').click();
   await expect(page.getByTestId('resume-score')).toBeVisible();

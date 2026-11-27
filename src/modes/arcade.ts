@@ -33,6 +33,8 @@ export class ModeArcade implements ModeJeu {
   private x = 0;
   private messageRestantS = 0;
   private el: ElementsHud | null = null;
+  private course: HTMLElement | null = null;
+  private couloirAffiche: number | null = null;
 
   monter(ecran: HTMLElement, monde: Monde | null): void {
     this.monde = monde;
@@ -60,6 +62,7 @@ export class ModeArcade implements ModeJeu {
     this.commandes.brancherBouton(q('[data-testid="btn-droite"]'), 'droite');
     this.commandes.brancherBouton(q('[data-testid="btn-sauter"]'), 'sauter');
     this.commandes.brancherBouton(q('[data-testid="btn-tirer"]'), 'tirer');
+    this.course = ecran;
     this.el = {
       score: q('[data-testid="score"]'),
       pieces: q('[data-testid="pieces"]'),
@@ -79,6 +82,10 @@ export class ModeArcade implements ModeJeu {
     this.monde?.positionnerCoureur(this.x, y);
     if (this.monde) this.vue.synchroniser(e, dt);
 
+    if (this.course && this.couloirAffiche !== e.couloir) {
+      this.couloirAffiche = e.couloir;
+      this.course.dataset.couloir = String(e.couloir);
+    }
     if (!this.el) return;
     this.el.score.textContent = String(e.score);
     this.el.pieces.textContent = String(e.pieces);
