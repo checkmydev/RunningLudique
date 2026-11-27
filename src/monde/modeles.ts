@@ -116,11 +116,17 @@ async function charger(): Promise<Modeles> {
 
 let enCours: Promise<Modeles | null> | null = null;
 
+/** `?modeles=0` dans l'adresse : formes simples uniquement (tests e2e déterministes, appareils faibles). */
+export function modelesDesactives(recherche = typeof location === 'undefined' ? '' : location.search): boolean {
+  return new URLSearchParams(recherche).get('modeles') === '0';
+}
+
 /**
  * Charge une seule fois tous les modèles. Renvoie null en cas d'échec (hors ligne, fichier abîmé…) :
  * le jeu garde alors ses formes simples.
  */
 export function chargerModeles(delaiMaxMs = 20_000): Promise<Modeles | null> {
+  if (modelesDesactives()) return Promise.resolve(null);
   if (enCours) return enCours;
   let minuteur: ReturnType<typeof setTimeout> | undefined;
   enCours = Promise.race([

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { Animateur } from './modeles';
+import { Animateur, modelesDesactives } from './modeles';
 
 function personnage() {
   const os = new THREE.Bone();
@@ -14,6 +14,15 @@ function personnage() {
   const clips = ['Idle', 'Bite'].map((n) => new THREE.AnimationClip(n, 1, [piste]));
   return { racine, mesh, clips };
 }
+
+describe('modelesDesactives', () => {
+  it('ne coupe les modèles qu’avec ?modeles=0', () => {
+    expect(modelesDesactives('?modeles=0')).toBe(true);
+    expect(modelesDesactives('?x=1&modeles=0')).toBe(true);
+    expect(modelesDesactives('')).toBe(false);
+    expect(modelesDesactives('?modeles=1')).toBe(false);
+  });
+});
 
 describe('Animateur', () => {
   it('relance un geste ponctuel déjà en cours', () => {
