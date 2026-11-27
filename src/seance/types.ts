@@ -1,6 +1,6 @@
 import type { ResultatArcade } from '../jeu/arcade/types';
 
-export type IdMode = 'libre' | 'arcade' | 'streetview';
+export type IdMode = 'libre' | 'arcade' | 'streetview' | 'ville3d';
 
 /** Bilan d'une séance Street View : avancée sur le trajet suivi. */
 export interface ResultatStreetView {
@@ -14,11 +14,29 @@ export interface ResultatStreetView {
   totalM: number;
 }
 
+/** Bilan d'une séance « Ville en 3D » : même avancée sur trajet que Street View (trajets et progression partagés). */
+export interface ResultatVille3D {
+  type: 'ville3d';
+  trajet: string;
+  gainM: number;
+  parcoursM: number;
+  totalM: number;
+}
+
 /** Résultat propre au mode. Les résultats Arcade déjà enregistrés n'ont pas de champ `type`. */
-export type ResultatMode = ResultatArcade | ResultatStreetView;
+export type ResultatMode = ResultatArcade | ResultatStreetView | ResultatVille3D;
 
 export function estResultatStreetView(r: ResultatMode | undefined): r is ResultatStreetView {
   return !!r && (r as ResultatStreetView).type === 'streetview';
+}
+
+export function estResultatVille3D(r: ResultatMode | undefined): r is ResultatVille3D {
+  return !!r && (r as ResultatVille3D).type === 'ville3d';
+}
+
+/** Résultat d'un mode qui avance sur un trajet (Street View ou Ville en 3D). */
+export function estResultatTrajet(r: ResultatMode | undefined): r is ResultatStreetView | ResultatVille3D {
+  return estResultatStreetView(r) || estResultatVille3D(r);
 }
 
 export interface Echantillon {

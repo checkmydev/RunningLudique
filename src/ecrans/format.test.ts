@@ -42,6 +42,12 @@ describe('résultats de mode', () => {
     ).toBe('Street View — Bruxelles → Paris : +2,1 km (12,4 / 304 km)');
   });
 
+  it('ligne Ville 3D', () => {
+    expect(
+      libelleResultat({ type: 'ville3d', trajet: 'Bruxelles → Paris', gainM: 3100, parcoursM: 15_400, totalM: 304_000 }),
+    ).toBe('Ville 3D — Bruxelles → Paris : +3,1 km (15,4 / 304 km)');
+  });
+
   it('ligne Arcade (anciens résultats sans type)', () => {
     expect(libelleResultat({ score: 120, pieces: 4, bossVaincus: 0 })).toBe('Arcade 120 pts');
     expect(libelleResultat(undefined)).toBe('');

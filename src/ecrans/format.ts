@@ -1,4 +1,4 @@
-import { estResultatStreetView, type ResultatMode } from '../seance/types';
+import { estResultatTrajet, type ResultatMode } from '../seance/types';
 
 const deuxChiffres = (n: number) => n.toString().padStart(2, '0');
 
@@ -32,8 +32,9 @@ export function formaterKm(metres: number): string {
 /** Ligne de résultat du mode, pour l'historique et l'écran de fin. */
 export function libelleResultat(r: ResultatMode | undefined): string {
   if (!r) return '';
-  if (estResultatStreetView(r)) {
-    return `Street View — ${r.trajet} : +${formaterKm(r.gainM)} km (${formaterKm(r.parcoursM)} / ${formaterKm(r.totalM)} km)`;
+  if (estResultatTrajet(r)) {
+    const nom = r.type === 'ville3d' ? 'Ville 3D' : 'Street View';
+    return `${nom} — ${r.trajet} : +${formaterKm(r.gainM)} km (${formaterKm(r.parcoursM)} / ${formaterKm(r.totalM)} km)`;
   }
   return `Arcade ${r.score} pts`;
 }

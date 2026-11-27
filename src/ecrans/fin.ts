@@ -1,4 +1,4 @@
-import { estResultatStreetView, type Sortie } from '../seance/types';
+import { estResultatTrajet, type Sortie } from '../seance/types';
 import { formaterAllure, formaterDistance, formaterDuree, echapper, libelleResultat } from './format';
 
 export function afficherFin(
@@ -14,8 +14,8 @@ export function afficherFin(
         <dt>Distance</dt><dd data-testid="resume-distance">${formaterDistance(sortie.distanceM)}</dd>
         <dt>Durée</dt><dd>${formaterDuree(sortie.dureeS)}</dd>
         <dt>Allure moyenne</dt><dd>${formaterAllure(sortie.distanceM, sortie.dureeS)}</dd>
-        ${estResultatStreetView(sortie.resultat) ? `<dt>Trajet</dt><dd data-testid="resume-streetview">${echapper(libelleResultat(sortie.resultat))}</dd>` : ''}
-        ${sortie.resultat && !estResultatStreetView(sortie.resultat) ? `<dt>Score</dt><dd data-testid="resume-score">${sortie.resultat.score}</dd>
+        ${estResultatTrajet(sortie.resultat) ? `<dt>Trajet</dt><dd data-testid="resume-streetview">${echapper(libelleResultat(sortie.resultat))}</dd>` : ''}
+        ${sortie.resultat && !estResultatTrajet(sortie.resultat) ? `<dt>Score</dt><dd data-testid="resume-score">${sortie.resultat.score}</dd>
         <dt>Pièces</dt><dd>${sortie.resultat.pieces}</dd>
         <dt>Boss vaincus</dt><dd>${sortie.resultat.bossVaincus}</dd>` : ''}
       </dl>
