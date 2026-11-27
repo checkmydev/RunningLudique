@@ -8,7 +8,8 @@ test('séance simulée complète, enregistrée dans l’historique', async ({ pa
   await page.getByTestId('plus').click();
   // WebGL logiciel en headless : ~8 images/s, un clic Playwright dure ~1,3 s ; les 19 pas suivants passent par le clavier
   for (let i = 0; i < 19; i++) await page.keyboard.press('ArrowUp');
-  await expect(page.getByTestId('vitesse')).toHaveText('10.0');
+  // Le filtre de vitesse converge en ~15 mesures ; avec les modèles animés, le rendu logiciel affame la minuterie.
+  await expect(page.getByTestId('vitesse')).toHaveText('10.0', { timeout: 15_000 });
 
   await page.waitForTimeout(3000);
   await page.getByTestId('terminer').dblclick();
