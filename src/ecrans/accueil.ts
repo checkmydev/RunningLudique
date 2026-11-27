@@ -32,7 +32,11 @@ export async function afficherAccueil(
     </main>`;
 
   const erreur = racine.querySelector<HTMLElement>('#erreur')!;
-  racine.querySelector<HTMLButtonElement>('#runn')!.onclick = async () => {
+  const boutonRunn = racine.querySelector<HTMLButtonElement>('#runn')!;
+  const texteRunn = boutonRunn.textContent;
+  boutonRunn.onclick = async () => {
+    boutonRunn.disabled = true;
+    boutonRunn.textContent = 'Connexion…';
     try {
       const source = new RunnSource();
       await source.demarrer();
@@ -40,6 +44,8 @@ export async function afficherAccueil(
     } catch (e) {
       erreur.hidden = false;
       erreur.textContent = `Connexion impossible : ${(e as Error).message}`;
+      boutonRunn.textContent = texteRunn;
+      boutonRunn.disabled = false;
     }
   };
   racine.querySelector<HTMLButtonElement>('#simule')!.onclick = async () => {
