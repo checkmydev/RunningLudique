@@ -1,7 +1,7 @@
 import { SourceSimulee } from '../capteurs/simulee';
 import type { SourceTapis } from '../capteurs/types';
-import { chargerModeles } from '../monde/modeles';
-import { Monde } from '../monde/monde';
+import { chargerModeles, type Modeles } from '../monde/modeles';
+import { Monde, webglDisponible } from '../monde/monde';
 import type { ModeJeu } from '../modes/types';
 import { Seance } from '../seance/seance';
 import type { EtatSeance, Sortie } from '../seance/types';
@@ -9,6 +9,18 @@ import { garderEcranAllume } from '../systeme/ecran';
 import { formaterDistance, formaterDuree } from './format';
 
 const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const ATTENTE_MODELES_MS = 8000;
+
+/** Les modèles s'ils arrivent dans le délai, sinon null (formes simples pour cette course). */
+function attendreModeles(delaiMs: number): Promise<Modeles | null> {
+  let minuteur: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    chargerModeles(),
+    new Promise<null>((r) => {
+      minuteur = setTimeout(() => r(null), delaiMs);
+    }),
+  ]).finally(() => clearTimeout(minuteur));
+}
 
 export async function afficherCourse(
   racine: HTMLElement,
@@ -33,22 +45,8 @@ export async function afficherCourse(
     </div>`;
   const el = <T extends HTMLElement = HTMLElement>(id: string) => racine.querySelector<T>(`#${id}`)!;
 
-  const chargement = document.createElement('div');
-  chargement.className = 'chargement';
-  chargement.dataset.testid = 'chargement';
-  chargement.textContent = 'Chargement…';
-  racine.querySelector('.course')!.append(chargement);
-  const modeles = await chargerModeles(); // null : formes simples
-  chargement.remove();
-
   let monde: Monde | null = null;
-  try {
-    monde = new Monde(el<HTMLCanvasElement>('scene'), modeles);
-  } catch {
-    monde = null; // pas de WebGL : la séance continue sans 3D
-  }
-
-  mode.monter(racine.querySelector<HTMLElement>('.course')!, monde);
+  let monte = false; // le mode de jeu est installé (après le chargement des modèles)
 
   const seance = new Seance();
   let etat: EtatSeance = seance.etat();
@@ -146,10 +144,6 @@ export async function afficherCourse(
   brancher(source);
   nettoyages.push(await garderEcranAllume());
 
-  const surRedim = () => monde?.redimensionner();
-  window.addEventListener('resize', surRedim);
-  nettoyages.push(() => window.removeEventListener('resize', surRedim));
-
   const elVitesse = el('vitesse');
   const elDistance = el('distance');
   const elDuree = el('duree');
@@ -160,9 +154,11 @@ export async function afficherCourse(
     if (!actif) return;
     const dt = Math.min(0.1, (maintenant - precedent) / 1000);
     precedent = maintenant;
-    monde?.mettreAJour(etat.enPause ? 0 : etat.vitesseKmh, dt);
-    mode.image(dt, etat);
-    monde?.afficher();
+    if (monte) {
+      monde?.mettreAJour(etat.enPause ? 0 : etat.vitesseKmh, dt);
+      mode.image(dt, etat);
+      monde?.afficher();
+    }
     elVitesse.textContent = etat.vitesseKmh.toFixed(1);
     elDistance.textContent = formaterDistance(etat.distanceM);
     elDuree.textContent = formaterDuree(etat.dureeS);
@@ -171,6 +167,7 @@ export async function afficherCourse(
   };
   requestAnimationFrame(boucle);
 
+  // Terminer fonctionne dès maintenant, même pendant le chargement des modèles.
   const terminer = el<HTMLButtonElement>('terminer');
   terminer.onclick = () => {
     if (!actif) return;
@@ -185,4 +182,33 @@ export async function afficherCourse(
     if (resultat) sortie.resultat = resultat;
     surFin(sortie);
   };
+
+  // Modèles 3D : seulement si WebGL est là, et sans faire attendre plus de quelques secondes
+  // (au-delà, cette course garde les formes simples ; le chargement continue pour la suivante).
+  const avecWebgl = webglDisponible();
+  let modeles: Modeles | null = null;
+  if (avecWebgl) {
+    const chargement = document.createElement('div');
+    chargement.className = 'chargement';
+    chargement.dataset.testid = 'chargement';
+    chargement.textContent = 'Chargement…';
+    el('scene').after(chargement); // sous le HUD et les boutons, qui restent utilisables
+    modeles = await attendreModeles(ATTENTE_MODELES_MS);
+    chargement.remove();
+  }
+  if (!actif) return; // terminée pendant le chargement
+
+  if (avecWebgl) {
+    try {
+      monde = new Monde(el<HTMLCanvasElement>('scene'), modeles);
+    } catch {
+      monde = null; // WebGL refusé : la séance continue sans 3D
+    }
+  }
+  mode.monter(racine.querySelector<HTMLElement>('.course')!, monde);
+  monte = true;
+
+  const surRedim = () => monde?.redimensionner();
+  window.addEventListener('resize', surRedim);
+  nettoyages.push(() => window.removeEventListener('resize', surRedim));
 }
