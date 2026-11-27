@@ -28,7 +28,7 @@ export class ModeArcade implements ModeJeu {
   readonly id = 'arcade' as const;
   private readonly arcade = new Arcade();
   private readonly commandes = new Commandes();
-  private vue = new VueArcade();
+  private vue: VueArcade | null = null;
   private monde: Monde | null = null;
   private x = 0;
   private messageRestantS = 0;
@@ -38,11 +38,10 @@ export class ModeArcade implements ModeJeu {
 
   monter(ecran: HTMLElement, monde: Monde | null): void {
     this.monde = monde;
-    if (monde?.modeles) {
-      this.vue.detruire();
+    if (monde) {
       this.vue = new VueArcade(monde.modeles);
+      monde.ajouter(this.vue.groupe);
     }
-    monde?.ajouter(this.vue.groupe);
 
     ecran.querySelector('.hud')!.insertAdjacentHTML(
       'beforeend',
@@ -88,7 +87,7 @@ export class ModeArcade implements ModeJeu {
     for (const ev of e.evenements) {
       if (ev.type === 'touche' || ev.type === 'tir') this.monde?.signalerCoureur(ev.type);
     }
-    if (this.monde) this.vue.synchroniser(e, dt);
+    this.vue?.synchroniser(e, dt);
 
     if (this.course && this.couloirAffiche !== e.couloir) {
       this.couloirAffiche = e.couloir;
@@ -118,6 +117,6 @@ export class ModeArcade implements ModeJeu {
 
   detruire(): void {
     this.commandes.detruire();
-    this.vue.detruire();
+    this.vue?.detruire();
   }
 }

@@ -3,6 +3,17 @@ import { Coureur } from './coureur';
 import { Decor } from './decor';
 import { PARTAGE, type Modeles } from './modeles';
 
+/** Vrai si le navigateur sait créer un contexte WebGL (le contexte d'essai est aussitôt rendu). */
+export function webglDisponible(): boolean {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2') ?? document.createElement('canvas').getContext('webgl');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return gl !== null;
+  } catch {
+    return false;
+  }
+}
+
 const FOV_BASE = 60;
 const FOV_MAX = 85;
 const FOV_HORIZONTAL_MIN = 60;
@@ -79,9 +90,15 @@ export class Monde {
     this.rendu.render(this.scene, this.camera);
   }
 
+  /**
+   * Un rendu par course (repris dans le plan Quest/WebXR, qui gardera un seul WebGLRenderer pour toute l'appli).
+   * En attendant, les géométries et matériaux partagés des modèles gardent un écouteur « dispose » vers chaque
+   * rendu passé : ces rendus restent référencés, même après forceContextLoss.
+   */
   detruire(): void {
     this.coureur.detruire();
     this.scene.traverse((o) => {
+      if (o instanceof THREE.InstancedMesh) o.dispose(); // tampon des instances, propre à cette course
       // Les géométries et matériaux des modèles chargés servent aux prochaines courses : on les garde.
       if (!(o instanceof THREE.Mesh) || o.userData[PARTAGE]) return;
       o.geometry.dispose();
