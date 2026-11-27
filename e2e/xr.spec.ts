@@ -12,7 +12,7 @@ interface Manette {
 declare global {
   interface Window {
     IWER: { XRDevice: new (config: unknown) => { installRuntime(o: { forceInstall: boolean }): void }; metaQuest3: unknown };
-    casque: { controllers: Record<Main, Manette> };
+    casque: { controllers: Record<Main, Manette>; updateVisibilityState(etat: XRVisibilityState): void };
     sessionEmulee?: XRSession;
     sessionTerminee?: boolean;
   }
@@ -108,16 +108,29 @@ test('VR émulée : les manettes changent de couloir, règlent la vitesse et fon
   await expect(page.getByTestId('resume-score')).toBeVisible();
 });
 
-test('passthrough émulé : entrée, puis retour à l’écran en fin de session, la course continue', async ({ page }) => {
-  test.setTimeout(60_000);
+test('passthrough émulé : pause pendant le menu du casque, sortie par stick enfoncé, la course continue', async ({ page }) => {
+  test.setTimeout(90_000);
   await demarrerArcade(page);
   await expect(page.getByTestId('auto')).toHaveClass(/actif/);
   await entrer(page, 'passthrough');
   await page.waitForTimeout(3000);
   await page.screenshot({ path: process.env.CAPTURE_PASSTHROUGH ?? 'test-results/quest-passthrough.png' });
 
-  // Sortie (bouton Meta sur le casque) : la session se termine, la course continue à l'écran.
-  await page.evaluate(() => window.sessionEmulee!.end());
+  // Menu système ouvert : le jeu et la distance sont figés ; refermé : tout repart.
+  const course = page.locator('.course');
+  await page.evaluate(() => window.casque.updateVisibilityState('visible-blurred'));
+  await expect(course).toHaveAttribute('data-xr-masque', 'true');
+  const figee = await page.getByTestId('distance').textContent();
+  await page.waitForTimeout(2000);
+  await expect(page.getByTestId('distance')).toHaveText(figee ?? '');
+  await page.evaluate(() => window.casque.updateVisibilityState('visible'));
+  await expect(course).toHaveAttribute('data-xr-masque', 'false');
+  await expect(page.getByTestId('distance')).not.toHaveText(figee ?? '', { timeout: 10_000 });
+
+  // Stick enfoncé plus d'une seconde : retour à l'écran, la course continue.
+  await page.evaluate(() => window.casque.controllers.left.updateButtonValue('thumbstick', 1));
+  await expect.poll(() => page.evaluate(() => window.sessionTerminee), { timeout: 10_000 }).toBe(true);
+  await page.evaluate(() => window.casque.controllers.left.updateButtonValue('thumbstick', 0));
   await expect.poll(() => page.evaluate(() => window.sessionTerminee)).toBe(true);
   await expect(page.locator('.course')).toHaveAttribute('data-xr', 'ecran');
   await expect(page.getByTestId('entrer-vr')).toBeVisible();

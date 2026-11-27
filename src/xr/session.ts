@@ -22,14 +22,19 @@ export async function modesXRDisponibles(): Promise<ModeXR[]> {
 
 /** Appelé à l'entrée (mode, et si le sol est connu) puis à la sortie (null). */
 export type SurChangementXR = (mode: ModeXR | null, solConnu: boolean) => void;
+/** Appelé quand le casque masque l'appli (menu système ouvert : faux) ou la réaffiche (vrai). */
+export type SurVisibiliteXR = (visible: boolean) => void;
 
 /** Entrée et sortie d'une session immersive sur le moteur unique. */
 export class SessionXR {
   private session: XRSession | null = null;
+  /** Demande de session en cours : un double appui ne doit pas en lancer une seconde. */
+  private entrant = false;
 
   constructor(
     private readonly moteur: THREE.WebGLRenderer,
     private readonly surChangement: SurChangementXR,
+    private readonly surVisibilite: SurVisibiliteXR = () => undefined,
   ) {}
 
   get active(): boolean {
@@ -38,17 +43,27 @@ export class SessionXR {
 
   /** À appeler directement depuis un geste de l'utilisateur (clic) : le navigateur l'exige. */
   async entrer(mode: ModeXR): Promise<void> {
-    if (this.session || !navigator.xr) return;
-    const session = await navigator.xr.requestSession(TYPE_SESSION[mode], { optionalFeatures: ['local-floor'] });
+    if (this.session || this.entrant || !navigator.xr) return;
+    this.entrant = true;
+    let session: XRSession;
+    try {
+      session = await navigator.xr.requestSession(TYPE_SESSION[mode], { optionalFeatures: ['local-floor'] });
+    } finally {
+      this.entrant = false;
+    }
     this.session = session;
     // Sans « local-floor » (rare), l'origine est à hauteur des yeux : la scène est décalée en conséquence.
     const solConnu = session.enabledFeatures === undefined || session.enabledFeatures.includes('local-floor');
+    const surVisibilite = () => this.surVisibilite(session.visibilityState === 'visible');
     const surFin = () => {
       session.removeEventListener('end', surFin);
+      session.removeEventListener('visibilitychange', surVisibilite);
       this.session = null;
+      this.surVisibilite(true);
       this.surChangement(null, true);
     };
     session.addEventListener('end', surFin);
+    session.addEventListener('visibilitychange', surVisibilite);
     try {
       this.surChangement(mode, solConnu);
       this.moteur.xr.setReferenceSpaceType(solConnu ? 'local-floor' : 'local');

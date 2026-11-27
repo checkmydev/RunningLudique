@@ -55,6 +55,11 @@ export async function afficherCourse(
   if (moteur) el('scene').replaceWith(moteur.domElement);
   const manettes = moteur ? new ManettesXR(() => moteur.xr.getSession()) : null;
   let sessionXR: SessionXR | null = null;
+  /**
+   * Menu système du casque ouvert : le jeu est figé et les mesures sont ignorées (ni distance ni durée),
+   * comme pendant une déconnexion ; la séance repart sans compter le trou à la reprise.
+   */
+  let masqueParCasque = false;
 
   let monde: Monde | null = null;
   let monte = false; // le mode de jeu est installé (après le chargement des modèles)
@@ -152,7 +157,7 @@ export async function afficherCourse(
     sourceActive = src;
     reglagesSimules = null;
     src.surMesure((m) => {
-      if (sourceActive === src) etat = seance.recevoir(m);
+      if (sourceActive === src && !masqueParCasque) etat = seance.recevoir(m);
     });
     src.surDeconnexion(() => {
       if (sourceActive === src) void gererDeconnexion(src);
@@ -173,6 +178,10 @@ export async function afficherCourse(
     // Bornée : longue image (onglet caché) ou horloge du casque différente à l'entrée/sortie de session.
     const dt = Math.max(0, Math.min(0.1, (maintenant - precedent) / 1000));
     precedent = maintenant;
+    if (masqueParCasque) {
+      if (monte) monde?.afficher();
+      return;
+    }
     const xr = manettes?.sonder(dt);
     if (xr && reglagesSimules) {
       if (xr.vitesseDelta !== 0) reglagesSimules.decaler(xr.vitesseDelta);
@@ -249,10 +258,19 @@ export async function afficherCourse(
     const modes = await modesXRDisponibles();
     if (!actif || modes.length === 0) return;
     const ecran = racine.querySelector<HTMLElement>('.course')!;
-    const session = new SessionXR(moteurXR, (m, solConnu) => {
-      ecran.dataset.xr = m ?? 'ecran';
-      if (actif) mondeXR.definirAffichage(m ?? 'ecran', solConnu);
-    });
+    const session = new SessionXR(
+      moteurXR,
+      (m, solConnu) => {
+        ecran.dataset.xr = m ?? 'ecran';
+        if (actif) mondeXR.definirAffichage(m ?? 'ecran', solConnu);
+      },
+      (visible) => {
+        if (visible === !masqueParCasque) return;
+        masqueParCasque = !visible;
+        ecran.dataset.xrMasque = String(masqueParCasque);
+        if (visible) seance.suspendre(); // la prochaine mesure repart sans compter le temps passé dans le menu
+      },
+    );
     sessionXR = session;
     const libelles: Record<ModeXR, string> = { vr: 'VR', passthrough: 'Passthrough' };
     for (const m of modes) {
