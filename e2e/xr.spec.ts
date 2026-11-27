@@ -89,7 +89,7 @@ test('VR émulée : les manettes changent de couloir, règlent la vitesse et fon
   await appuyer(page, 'right', 'trigger'); // tir
 
   await expect.poll(async () => Number(await page.getByTestId('score').textContent()), { timeout: 40_000 }).toBeGreaterThan(0);
-  await page.screenshot({ path: process.env.CAPTURE_XR ?? 'test-results/quest-xr.png' });
+  await page.screenshot({ path: 'test-results/quest-xr.png' });
 
   // Stick vers l'avant : fin du mode Auto et +0,5 km/h ; vers l'arrière : −0,5 km/h.
   await stick(page, 'right', 0, -0.9);
@@ -114,7 +114,7 @@ test('passthrough émulé : pause pendant le menu du casque, sortie par stick en
   await expect(page.getByTestId('auto')).toHaveClass(/actif/);
   await entrer(page, 'passthrough');
   await page.waitForTimeout(3000);
-  await page.screenshot({ path: process.env.CAPTURE_PASSTHROUGH ?? 'test-results/quest-passthrough.png' });
+  await page.screenshot({ path: 'test-results/quest-passthrough.png' });
 
   // Menu système ouvert : le jeu et la distance sont figés ; refermé : tout repart.
   const course = page.locator('.course');
