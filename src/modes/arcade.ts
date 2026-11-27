@@ -77,7 +77,7 @@ export class ModeArcade implements ModeJeu {
     this.x += (e.couloir * LARGEUR_COULOIR - this.x) * Math.min(1, dt * 12);
     const y = e.sautRestantS > 0 ? Math.sin(Math.PI * (1 - e.sautRestantS / REGLES.dureeSautS)) * HAUTEUR_SAUT : 0;
     this.monde?.positionnerCoureur(this.x, y);
-    this.vue.synchroniser(e, dt);
+    if (this.monde) this.vue.synchroniser(e, dt);
 
     if (!this.el) return;
     this.el.score.textContent = String(e.score);
@@ -103,5 +103,6 @@ export class ModeArcade implements ModeJeu {
 
   detruire(): void {
     this.commandes.detruire();
+    this.vue.detruire();
   }
 }
