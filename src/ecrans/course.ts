@@ -58,6 +58,7 @@ export async function afficherCourse(
   };
 
   const gererDeconnexion = async (src: SourceTapis) => {
+    seance.suspendre();
     const bandeau = el('bandeau');
     bandeau.hidden = false;
     bandeau.innerHTML =
@@ -66,6 +67,7 @@ export async function afficherCourse(
       src.arreter();
       const sim = new SourceSimulee();
       brancher(sim);
+      seance.suspendre();
       await sim.demarrer();
       bandeau.hidden = true;
     };
