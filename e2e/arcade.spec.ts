@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('partie d’arcade avec le coureur automatique', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?modeles=0'); // formes simples : rendu léger et déterministe
   await page.getByTestId('mode-arcade').click();
   await page.getByTestId('demarrer-simule').click();
   await page.getByTestId('auto').click();
