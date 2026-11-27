@@ -77,6 +77,8 @@ export class Cadence {
 const LARGEUR_TEXTURE = 1024;
 const HAUTEUR_TEXTURE = 512;
 const LARGEUR_PANNEAU_M = 0.8;
+/** Rappel discret en bas du panneau. */
+export const AIDE_QUITTER = 'Stick enfoncé 1 s : quitter';
 export const DISTANCE_M = 1.2;
 export const SOUS_LES_YEUX_M = 0.5;
 /** Hauteur des yeux mesurée pendant les premiers instants de la session, puis figée (pas de tangage). */
@@ -177,22 +179,25 @@ export class Hud3D {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillStyle = '#ffffff';
-    c.font = '800 128px system-ui, sans-serif';
-    c.fillText(t.vitesse, L / 2, 100, L - 80);
+    c.font = '800 120px system-ui, sans-serif';
+    c.fillText(t.vitesse, L / 2, 90, L - 80);
     c.font = '700 64px system-ui, sans-serif';
-    c.fillText(t.seance, L / 2, 210, L - 80);
-    if (t.jeu) c.fillText(t.jeu, L / 2, 290, L - 80);
+    c.fillText(t.seance, L / 2, 190, L - 80);
+    if (t.jeu) c.fillText(t.jeu, L / 2, 262, L - 80);
     if (t.boss !== null) {
       c.fillStyle = 'rgba(255, 255, 255, 0.25)';
-      c.fillRect(160, 340, L - 320, 28);
+      c.fillRect(160, 308, L - 320, 24);
       c.fillStyle = '#e63946';
-      c.fillRect(160, 340, (L - 320) * t.boss, 28);
+      c.fillRect(160, 308, (L - 320) * t.boss, 24);
     }
+    c.fillStyle = 'rgba(255, 255, 255, 0.6)';
+    c.font = '600 48px system-ui, sans-serif';
+    c.fillText(AIDE_QUITTER, L / 2, 456, L - 80);
     const message = this.messages.texte;
     if (message) {
       c.fillStyle = '#ffd166';
       c.font = '800 72px system-ui, sans-serif';
-      c.fillText(message, L / 2, 430, L - 80);
+      c.fillText(message, L / 2, 385, L - 80);
     }
     this.texture.needsUpdate = true;
   }

@@ -173,11 +173,12 @@ export async function afficherCourse(
     // Bornée : longue image (onglet caché) ou horloge du casque différente à l'entrée/sortie de session.
     const dt = Math.max(0, Math.min(0.1, (maintenant - precedent) / 1000));
     precedent = maintenant;
-    const xr = manettes?.sonder();
+    const xr = manettes?.sonder(dt);
     if (xr && reglagesSimules) {
       if (xr.vitesseDelta !== 0) reglagesSimules.decaler(xr.vitesseDelta);
       if (xr.basculerAuto) reglagesSimules.basculerAuto();
     }
+    if (xr?.quitterXR) sessionXR?.quitter(); // sortie du casque seulement : la course continue à l'écran
     if (monte) {
       monde?.hud.seance(etat);
       monde?.mettreAJour(etat.enPause ? 0 : etat.vitesseKmh, dt);

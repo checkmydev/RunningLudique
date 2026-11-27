@@ -20,6 +20,7 @@ export function afficherSecurite(conteneur: HTMLElement, mode: ModeXR, surConfir
         <li>Commence <strong>lentement</strong>.</li>
         <li>Pour les premiers essais, garde une main sur les <strong>montants</strong> du tapis.</li>
         <li>Vertige ou malaise : arrête le tapis et <strong>enlève le casque</strong>.</li>
+        <li>Pour revenir à l’écran : <strong>enfonce un stick 1 seconde</strong> (ou bouton Meta).</li>
       </ul>
       <div class="securite-boutons">
         <button class="principal" data-testid="securite-ok">J’ai compris, entrer</button>

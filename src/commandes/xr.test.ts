@@ -21,10 +21,29 @@ describe('LecteurManettesXR', () => {
     expect(l.lire([manette('right', [0])]).actions).toEqual(['tirer']);
   });
 
-  it('A/X ou poignée : sauter', () => {
+  it('A/X : sauter ; la poignée ne fait rien (les mains tiennent les montants)', () => {
     const l = new LecteurManettesXR();
     expect(l.lire([manette('right', [4])]).actions).toEqual(['sauter']);
-    expect(l.lire([manette('left', [1])]).actions).toEqual(['sauter']);
+    expect(l.lire([manette('left', [1])]).actions).toEqual([]);
+  });
+
+  it('stick en diagonale : seul l’axe dominant compte', () => {
+    const l = new LecteurManettesXR();
+    expect(l.lire([manette('left', [], [0.7, -0.8])])).toEqual({ actions: [], vitesseDelta: 0.5, basculerAuto: false, quitterXR: false });
+    l.lire([manette('left')]);
+    expect(l.lire([manette('left', [], [0.8, -0.7])])).toEqual({ actions: ['droite'], vitesseDelta: 0, basculerAuto: false, quitterXR: false });
+  });
+
+  it('stick enfoncé 1 s (n’importe quelle main) : quitter le casque, une seule fois par appui', () => {
+    const l = new LecteurManettesXR(1);
+    expect(l.lire([manette('left', [3])], 0.5).quitterXR).toBe(false);
+    expect(l.lire([manette('left', [3])], 0.4).quitterXR).toBe(false);
+    expect(l.lire([manette('left', [3])], 0.2).quitterXR).toBe(true);
+    expect(l.lire([manette('left', [3])], 1).quitterXR).toBe(false);
+    l.lire([manette('left')], 0.1);
+    expect(l.lire([manette('right', [3])], 0.6).quitterXR).toBe(false);
+    expect(l.lire([manette('right')], 0.6).quitterXR).toBe(false); // relâché trop tôt : compteur remis à zéro
+    expect(l.lire([manette('right', [3])], 0.6).quitterXR).toBe(false);
   });
 
   it('stick horizontal avec hystérésis : 0,7 droite, 0,5 rien, 0,2 relâché, 0,7 droite', () => {
@@ -63,6 +82,7 @@ describe('LecteurManettesXR', () => {
       actions: [],
       vitesseDelta: 0,
       basculerAuto: false,
+      quitterXR: false,
     });
   });
 

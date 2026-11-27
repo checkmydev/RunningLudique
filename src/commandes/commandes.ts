@@ -12,6 +12,8 @@ const TOUCHES: Record<string, Action> = {
 /** Autre source d'actions (manettes du casque XR). */
 export interface SourceActions {
   prendre(): Action[];
+  /** Vrai quand cette source lit déjà les manettes (session XR) : l'API Gamepad n'est alors pas relue. */
+  manettesOccupees?(): boolean;
 }
 
 /** Regroupe clavier, boutons à l'écran, manette Bluetooth et manettes XR en une file d'actions. */
@@ -64,7 +66,8 @@ export class Commandes {
   prendre(): Action[] {
     for (const s of this.sources) this.file.push(...s.prendre());
     // Les manettes du casque (xr-standard) passent par leur propre source, jamais deux fois.
-    const pads = Array.from(navigator.getGamepads?.() ?? []).filter((p) => (p?.mapping as string) !== 'xr-standard');
+    const xr = this.sources.some((s) => s.manettesOccupees?.());
+    const pads = xr ? [] : Array.from(navigator.getGamepads?.() ?? []).filter((p) => (p?.mapping as string) !== 'xr-standard');
     const manette = pads.find((p) => p?.mapping === 'standard') ?? pads.find((p) => p);
     if (manette) {
       this.file.push(
