@@ -170,7 +170,8 @@ export async function afficherCourse(
   let precedent = performance.now();
   const boucle = (maintenant: number) => {
     if (!actif) return;
-    const dt = Math.min(0.1, (maintenant - precedent) / 1000);
+    // Bornée : longue image (onglet caché) ou horloge du casque différente à l'entrée/sortie de session.
+    const dt = Math.max(0, Math.min(0.1, (maintenant - precedent) / 1000));
     precedent = maintenant;
     const xr = manettes?.sonder();
     if (xr && reglagesSimules) {
