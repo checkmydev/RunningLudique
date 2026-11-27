@@ -43,8 +43,9 @@ export class Coureur {
       this.brasD.rotation.x = s;
       this.corps.position.y = Math.abs(Math.sin(this.phase)) * 0.08;
     } else {
-      for (const m of [this.jambeG, this.jambeD, this.brasG, this.brasD]) m.rotation.x *= 0.85;
-      this.corps.position.y *= 0.85;
+      const k = Math.pow(0.85, dt * 60);
+      for (const m of [this.jambeG, this.jambeD, this.brasG, this.brasD]) m.rotation.x *= k;
+      this.corps.position.y *= k;
     }
   }
 }

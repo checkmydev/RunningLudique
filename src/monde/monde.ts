@@ -11,7 +11,7 @@ export class Monde {
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.rendu = new THREE.WebGLRenderer({ canvas, antialias: true });
-    this.rendu.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.rendu.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.scene.background = new THREE.Color(0x9fd8ff);
     this.scene.fog = new THREE.Fog(0x9fd8ff, 30, 90);
     this.camera.position.set(0, 3.2, 6);
@@ -25,7 +25,8 @@ export class Monde {
 
   redimensionner(): void {
     const l = this.canvas.clientWidth;
-    const h = Math.max(1, this.canvas.clientHeight);
+    const h = this.canvas.clientHeight;
+    if (l === 0 || h === 0) return;
     this.rendu.setSize(l, h, false);
     this.camera.aspect = l / h;
     this.camera.updateProjectionMatrix();
@@ -41,6 +42,13 @@ export class Monde {
   }
 
   detruire(): void {
+    this.scene.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.geometry.dispose();
+      const materiaux: THREE.Material[] = Array.isArray(o.material) ? o.material : [o.material];
+      materiaux.forEach((m) => m.dispose());
+    });
     this.rendu.dispose();
+    this.rendu.forceContextLoss();
   }
 }
