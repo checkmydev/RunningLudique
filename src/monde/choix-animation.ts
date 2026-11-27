@@ -64,6 +64,14 @@ function allure(v: number, precedente: NomAnimation | undefined): 'repos' | 'mar
 }
 
 /**
+ * Comment montrer un choc : au sol, tout le corps encaisse (clip « touche ») ;
+ * en l'air, la séquence de saut garde les jambes et le choc se joue sur le haut du corps.
+ */
+export function reactionChoc(phaseSaut: number | null): 'corps-entier' | 'haut-du-corps' {
+  return phaseSaut === null ? 'corps-entier' : 'haut-du-corps';
+}
+
+/**
  * Choisit l'animation du coureur. Les clips de course de la bibliothèque ont des foulées de jeu vidéo
  * (le trot « naturel » avancerait à ~20 km/h) : les caler exactement sur le sol donnerait un ralenti.
  * La vitesse de lecture suit donc une cadence réaliste ; seule la marche est calée pied à pied.

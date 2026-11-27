@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { choisirAnimation, CLIPS_COUREUR, type NomAnimation } from './choix-animation';
+import { choisirAnimation, CLIPS_COUREUR, reactionChoc, type NomAnimation } from './choix-animation';
 import { Animateur, cloner, type Modeles } from './modeles';
 
 const mat = (color: number) => new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.9 });
@@ -63,6 +63,8 @@ export class Coureur {
   private readonly simple: CoureurSimple | null = null;
   private readonly animateur: Animateur | null = null;
   private readonly tir: THREE.AnimationAction | null = null;
+  private readonly chocHaut: THREE.AnimationAction | null = null;
+  private relancerChoc = false;
   private readonly ombre: THREE.Mesh;
   private phaseSaut: number | null = null;
   private depuisAtterrissageS = Infinity;
@@ -75,17 +77,8 @@ export class Coureur {
       corps.rotation.y = Math.PI; // le mannequin regarde +Z ; il doit courir vers -Z, dos à la caméra
       this.groupe.add(corps);
       this.animateur = new Animateur(corps, modeles.coureur.clips);
-      const clipTir = modeles.coureur.clips.find((c) => c.name === 'Spell_Simple_Shoot');
-      if (clipTir) {
-        const hautSeul = clipTir.clone();
-        hautSeul.name = 'tir-haut-du-corps';
-        hautSeul.tracks = hautSeul.tracks.filter((t) => HAUT_DU_CORPS.test(t.name.split('.')[0]));
-        THREE.AnimationUtils.makeClipAdditive(hautSeul);
-        const a = this.animateur.mixer.clipAction(hautSeul, undefined, THREE.AdditiveAnimationBlendMode);
-        a.setLoop(THREE.LoopOnce, 1);
-        a.clampWhenFinished = false;
-        this.tir = a;
-      }
+      this.tir = this.coucheHautDuCorps(modeles, 'Spell_Simple_Shoot');
+      this.chocHaut = this.coucheHautDuCorps(modeles, CLIPS_COUREUR.touche);
     } else {
       this.simple = new CoureurSimple();
       this.groupe.add(this.simple.corps);
@@ -96,6 +89,19 @@ export class Coureur {
     );
     this.ombre.rotation.x = -Math.PI / 2;
     this.ombre.position.y = 0.03;
+  }
+
+  /** Geste ponctuel limité au haut du corps, ajouté par-dessus l'animation en cours. */
+  private coucheHautDuCorps(modeles: Modeles, nomClip: string): THREE.AnimationAction | null {
+    const clip = modeles.coureur.clips.find((c) => c.name === nomClip);
+    if (!clip || !this.animateur) return null;
+    const hautSeul = clip.clone();
+    hautSeul.name = `${nomClip}-haut-du-corps`;
+    hautSeul.tracks = hautSeul.tracks.filter((t) => HAUT_DU_CORPS.test(t.name.split('.')[0]));
+    THREE.AnimationUtils.makeClipAdditive(hautSeul);
+    const a = this.animateur.mixer.clipAction(hautSeul, undefined, THREE.AdditiveAnimationBlendMode);
+    a.setLoop(THREE.LoopOnce, 1);
+    return a;
   }
 
   /** L'ombre reste au sol pendant le saut : à ajouter à la scène, pas au groupe du coureur. */
@@ -109,9 +115,14 @@ export class Coureur {
     this.phaseSaut = phase;
   }
 
-  /** Réaction à un choc (obstacle percuté). */
+  /** Réaction à un choc (obstacle percuté), visible au sol comme en plein saut. */
   encaisser(): void {
+    if (reactionChoc(this.phaseSaut) === 'haut-du-corps' && this.chocHaut) {
+      this.chocHaut.reset().play();
+      return;
+    }
     this.depuisToucheS = 0;
+    this.relancerChoc = true; // un nouveau choc pendant le précédent repart du début
   }
 
   /** Geste de tir, joué sur le haut du corps par-dessus la course. */
@@ -152,8 +163,10 @@ export class Coureur {
         fondu: choix.nom === 'saut-debut' || choix.nom === 'saut-fin' ? 0.08 : 0.2,
       });
     } else {
-      this.animateur!.jouer(clip, { vitesse: choix.vitesseLecture });
+      const relancer = choix.nom === 'touche' && this.relancerChoc;
+      this.animateur!.jouer(clip, { vitesse: choix.vitesseLecture, forcer: relancer });
     }
+    this.relancerChoc = false;
     this.animateur!.mettreAJour(dt);
   }
 

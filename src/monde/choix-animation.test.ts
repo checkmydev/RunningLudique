@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choisirAnimation, type EntreeAnimation } from './choix-animation';
+import { choisirAnimation, reactionChoc, type EntreeAnimation } from './choix-animation';
 
 const base: EntreeAnimation = { vitesseKmh: 0, phaseSaut: null, depuisAtterrissageS: Infinity, depuisToucheS: Infinity };
 const choix = (e: Partial<EntreeAnimation>) => choisirAnimation({ ...base, ...e });
@@ -47,7 +47,13 @@ describe('choisirAnimation', () => {
     expect(choix({ vitesseKmh: 9, depuisAtterrissageS: 1 }).nom).toBe('trot');
   });
 
-  it('réagit au choc, sauf en plein saut', () => {
+  it('montre un choc en l’air sur le haut du corps, au sol sur tout le corps', () => {
+    expect(reactionChoc(null)).toBe('corps-entier');
+    expect(reactionChoc(0)).toBe('haut-du-corps');
+    expect(reactionChoc(0.8)).toBe('haut-du-corps');
+  });
+
+  it('au sol, réagit au choc ; en plein saut, la séquence de saut garde les jambes', () => {
     expect(choix({ vitesseKmh: 9, depuisToucheS: 0.1 }).nom).toBe('touche');
     expect(choix({ vitesseKmh: 9, depuisToucheS: 0.1, phaseSaut: 0.3 }).nom).toBe('saut-debut');
     expect(choix({ vitesseKmh: 9, depuisToucheS: 2 }).nom).toBe('trot');
