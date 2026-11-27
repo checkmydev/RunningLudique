@@ -17,9 +17,9 @@ export async function afficherCourse(
     <div class="course">
       <canvas id="scene"></canvas>
       <div class="hud">
-        <div class="grand"><span data-testid="vitesse">0.0</span> <small>km/h</small></div>
-        <div data-testid="distance">0 m</div>
-        <div data-testid="duree">0:00</div>
+        <div class="grand"><span id="vitesse" data-testid="vitesse">0.0</span> <small>km/h</small></div>
+        <div id="distance" data-testid="distance">0 m</div>
+        <div id="duree" data-testid="duree">0:00</div>
         <div class="pause" id="pause" hidden>PAUSE</div>
       </div>
       <div class="bandeau" id="bandeau" hidden></div>
