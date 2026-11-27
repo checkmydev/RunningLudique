@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Mesh } from 'three';
 import type { EtatArcade, TypeObjet } from '../jeu/arcade/types';
-import { VueArcade } from './arcade3d';
+import { prochesDuJoueur, VueArcade } from './arcade3d';
 import { gabarit, type Modele, type Modeles } from './modeles';
 
 const TYPES: TypeObjet[] = ['rocher', 'barriere', 'piece', 'caisse', 'creature'];
@@ -65,6 +65,33 @@ describe('VueArcade avec modèles', () => {
     });
     expect(geos.size).toBeLessThanOrEqual(2); // les clones partagent la géométrie des gabarits
     vue.detruire();
+    vue.detruire();
+  });
+});
+
+describe('masquage autour du joueur en XR', () => {
+  it('prochesDuJoueur : à moins de 1,5 m (au sol) du joueur', () => {
+    expect(prochesDuJoueur(0, -1, 0)).toBe(true);
+    expect(prochesDuJoueur(0, 1.4, 0.3)).toBe(true);
+    expect(prochesDuJoueur(0, -2, 0)).toBe(false);
+    expect(prochesDuJoueur(1.5, 0, 0)).toBe(false); // couloir voisin
+  });
+
+  it('cache les objets qui traverseraient la tête, seulement quand le joueur est en XR', () => {
+    const vue = new VueArcade();
+    const e = { ...etat(0), distanceM: 19 }; // objet à 1 m devant
+    vue.synchroniser(e, 0.016);
+    const objet = vue.groupe.children.find((o) => o.position.z === -1)!;
+    expect(objet.visible).toBe(true);
+    vue.definirJoueurXR(0);
+    vue.synchroniser(e, 0.016);
+    expect(objet.visible).toBe(false);
+    vue.definirJoueurXR(1.5); // joueur dans le couloir voisin
+    vue.synchroniser(e, 0.016);
+    expect(objet.visible).toBe(true);
+    vue.definirJoueurXR(null);
+    vue.synchroniser(e, 0.016);
+    expect(objet.visible).toBe(true);
     vue.detruire();
   });
 });

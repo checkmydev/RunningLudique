@@ -86,6 +86,11 @@ export class Monde {
     if (!xr) requestAnimationFrame(() => this.redimensionner());
   }
 
+  /** Position latérale du joueur dans le casque, null à l'écran. */
+  positionJoueurXR(): number | null {
+    return this.affichage === 'ecran' ? null : this.joueur.position.x;
+  }
+
   get affichageCourant(): Affichage {
     return this.affichage;
   }

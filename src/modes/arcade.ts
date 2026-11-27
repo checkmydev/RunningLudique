@@ -92,6 +92,7 @@ export class ModeArcade implements ModeJeu {
       if (ev.type === 'touche' || ev.type === 'tir') this.monde?.signalerCoureur(ev.type);
       if (ev.type === 'touche') this.manettes?.vibrer();
     }
+    this.vue?.definirJoueurXR(this.monde?.positionJoueurXR() ?? null);
     this.vue?.synchroniser(e, dt);
     this.monde?.hud.jeu({ score: e.score, pieces: e.pieces, multiplicateur: e.multiplicateur, boss: e.boss });
     for (const ev of e.evenements) {

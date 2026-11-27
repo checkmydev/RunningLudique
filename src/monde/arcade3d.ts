@@ -6,6 +6,13 @@ import { Animateur, cloner, type Modeles } from './modeles';
 export const LARGEUR_COULOIR = 1.5;
 const DISTANCE_BOSS = 25;
 const HAUTEUR_PIECE = 0.5;
+/** En XR, rayon (au sol) autour du joueur dans lequel les objets sont cachés : rien ne traverse la tête. */
+const RAYON_MASQUE_XR_M = 1.5;
+
+/** Vrai si un objet en (x, z) est trop près du joueur placé en (joueurX, 0). Affichage seulement. */
+export function prochesDuJoueur(x: number, z: number, joueurX: number, rayon = RAYON_MASQUE_XR_M): boolean {
+  return Math.hypot(x - joueurX, z) < rayon;
+}
 
 const mat = (color: number, emissive = 0x000000) =>
   new THREE.MeshStandardMaterial({ color, emissive, flatShading: true, roughness: 0.8 });
@@ -122,6 +129,17 @@ export class VueArcade {
   private readonly boss: THREE.Object3D;
   private readonly animateurBoss: Animateur | null = null;
   private temps = 0;
+  /** Position latérale du joueur en XR (première personne), null à l'écran. */
+  private joueurXR: number | null = null;
+
+  /** En XR, les objets proches du joueur sont cachés (aucune règle de jeu n'est changée). */
+  definirJoueurXR(x: number | null): void {
+    this.joueurXR = x;
+  }
+
+  private masquerSiProche(o: THREE.Object3D): void {
+    o.visible = this.joueurXR === null || !prochesDuJoueur(o.position.x, o.position.z, this.joueurXR);
+  }
 
   /** `modeles` : modèles 3D chargés, ou null pour les formes simples. */
   constructor(private readonly modeles: Modeles | null = null) {
@@ -183,6 +201,7 @@ export class VueArcade {
         a.objet.rotation.y = this.temps * 3;
         a.objet.position.y = Math.sin(this.temps * 4 + o.id) * 0.08;
       }
+      this.masquerSiProche(a.objet);
       a.animateur?.mettreAJour(dt);
     }
     for (const [id, a] of this.objets) {
@@ -211,6 +230,7 @@ export class VueArcade {
         }
         const f = Math.max(0, p.impactDans / REGLES.volProjectileS); // 1 : au boss, 0 : au coureur
         m.position.set(p.couloir * LARGEUR_COULOIR, 0.6 + Math.sin(Math.PI * f) * 3, -DISTANCE_BOSS * f);
+        this.masquerSiProche(m);
         if (this.modeles) m.rotation.x = this.temps * 6;
       }
     }
