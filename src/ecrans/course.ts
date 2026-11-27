@@ -168,9 +168,11 @@ export async function afficherCourse(
     elDistance.textContent = formaterDistance(etat.distanceM);
     elDuree.textContent = formaterDuree(etat.dureeS);
     elPause.hidden = !etat.enPause;
-    requestAnimationFrame(boucle);
+    if (!moteur) requestAnimationFrame(boucle);
   };
-  requestAnimationFrame(boucle);
+  // `setAnimationLoop` est obligatoire en WebXR (images cadencées par le casque) ; sans WebGL, simple rAF.
+  if (moteur) moteur.setAnimationLoop(boucle);
+  else requestAnimationFrame(boucle);
 
   // Terminer fonctionne dès maintenant, même pendant le chargement des modèles.
   const terminer = el<HTMLButtonElement>('terminer');
@@ -182,6 +184,7 @@ export async function afficherCourse(
     nettoyages.forEach((f) => f());
     mode.detruire();
     monde?.detruire();
+    moteur?.setAnimationLoop(null);
     moteur?.domElement.remove(); // le moteur unique resservira à la prochaine course
     const sortie = seance.terminer(new Date(), mode.id);
     const resultat = mode.resultat();
