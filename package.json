@@ -12,6 +12,7 @@
     "modeles": "node scripts/preparer-modeles.mjs"
   },
   "dependencies": {
+    "3d-tiles-renderer": "0.5.4",
     "idb": "^8.0.0",
     "three": "^0.170.0"
   },
