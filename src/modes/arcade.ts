@@ -93,6 +93,11 @@ export class ModeArcade implements ModeJeu {
       if (ev.type === 'touche') this.manettes?.vibrer();
     }
     this.vue?.synchroniser(e, dt);
+    this.monde?.hud.jeu({ score: e.score, pieces: e.pieces, multiplicateur: e.multiplicateur, boss: e.boss });
+    for (const ev of e.evenements) {
+      const texte = MESSAGES[ev.type];
+      if (texte) this.monde?.hud.message(texte);
+    }
 
     if (this.course && this.couloirAffiche !== e.couloir) {
       this.couloirAffiche = e.couloir;

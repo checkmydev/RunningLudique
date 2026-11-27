@@ -178,6 +178,7 @@ export async function afficherCourse(
       if (xr.basculerAuto) reglagesSimules.basculerAuto();
     }
     if (monte) {
+      monde?.hud.seance(etat);
       monde?.mettreAJour(etat.enPause ? 0 : etat.vitesseKmh, dt);
       mode.image(dt, etat);
       monde?.afficher();

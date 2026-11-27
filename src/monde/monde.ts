@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Coureur } from './coureur';
 import { Decor } from './decor';
 import { PARTAGE, type Modeles } from './modeles';
+import { Hud3D } from '../xr/hud3d';
 import { amortir, leveeSaut, type Amorti } from '../xr/rig';
 
 /** Où la course est vue : écran de la tablette, casque en VR complète ou en passthrough. */
@@ -30,6 +31,8 @@ export class Monde {
   private cibleJoueur = { x: 0, y: 0 };
   private decalageY = 0;
   private affichage: Affichage = 'ecran';
+  /** Panneau d'informations visible dans le casque (le HUD DOM reste pour la tablette). */
+  readonly hud = new Hud3D();
 
   /** `modeles` : modèles 3D préchargés, ou null pour les formes simples. */
   constructor(
@@ -43,7 +46,7 @@ export class Monde {
     const soleil = new THREE.DirectionalLight(0xffffff, 1.5);
     soleil.position.set(5, 10, 4);
     this.scene.add(soleil, this.decor.groupe, this.coureur.ombreAuSol, this.coureur.groupe);
-    this.joueur.add(this.cameraXR);
+    this.joueur.add(this.cameraXR, this.hud.objet);
     this.ajouterManettes();
     this.scene.add(this.joueur);
     this.definirAffichage('ecran');
@@ -105,6 +108,8 @@ export class Monde {
     this.coureur.animer(vitesseKmh, dt);
     amortir(this.glissement, this.cibleJoueur.x, dt);
     this.joueur.position.set(this.glissement.valeur, this.cibleJoueur.y + this.decalageY, 0);
+    const xr = this.affichage !== 'ecran' && this.rendu.xr.isPresenting;
+    this.hud.mettreAJour(dt, xr ? this.cameraXR.position.y + this.decalageY : null);
   }
 
   /** Ajoute un objet 3D à la scène (vues des modes de jeu). */
@@ -142,6 +147,7 @@ export class Monde {
   /** Libère les objets propres à cette course ; le moteur et les modèles partagés restent pour la suivante. */
   detruire(): void {
     this.coureur.detruire();
+    this.hud.detruire();
     this.scene.traverse((o) => {
       if (o instanceof THREE.InstancedMesh) o.dispose(); // tampon des instances, propre à cette course
       // Les géométries et matériaux des modèles chargés servent aux prochaines courses : on les garde.
