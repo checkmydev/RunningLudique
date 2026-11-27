@@ -86,4 +86,10 @@ describe('Seance', () => {
     const e = s.recevoir({ t: 10_000, vitesseKmh: 9, inclinaisonPct: null });
     expect(e.dureeS - avant).toBeCloseTo(0.1, 5);
   });
+
+  it('enregistre le mode de jeu', () => {
+    const s = new Seance();
+    expect(s.terminer(new Date(), 'arcade').mode).toBe('arcade');
+    expect(new Seance().terminer(new Date()).mode).toBe('libre');
+  });
 });

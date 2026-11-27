@@ -1,6 +1,6 @@
 import { FiltreVitesse } from '../capteurs/filtre';
 import type { MesureBrute } from '../capteurs/types';
-import type { Echantillon, EtatSeance, Sortie } from './types';
+import type { Echantillon, EtatSeance, IdMode, Sortie } from './types';
 
 const PAUSE_APRES_S = 5;
 const TROU_MAX_S = 2;
@@ -62,10 +62,10 @@ export class Seance {
     };
   }
 
-  terminer(date: Date): Sortie {
+  terminer(date: Date, mode: IdMode = 'libre'): Sortie {
     return {
       date: date.toISOString(),
-      mode: 'libre',
+      mode,
       dureeS: arrondi1(this.dureeS),
       distanceM: arrondi1(this.distanceM),
       echantillons: [...this.echantillons],

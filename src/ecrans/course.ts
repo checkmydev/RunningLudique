@@ -1,6 +1,7 @@
 import { SourceSimulee } from '../capteurs/simulee';
 import type { SourceTapis } from '../capteurs/types';
 import { Monde } from '../monde/monde';
+import type { ModeJeu } from '../modes/types';
 import { Seance } from '../seance/seance';
 import type { EtatSeance, Sortie } from '../seance/types';
 import { garderEcranAllume } from '../systeme/ecran';
@@ -11,6 +12,7 @@ const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export async function afficherCourse(
   racine: HTMLElement,
   source: SourceTapis,
+  mode: ModeJeu,
   surFin: (sortie: Sortie) => void,
 ): Promise<void> {
   racine.innerHTML = `
@@ -36,6 +38,8 @@ export async function afficherCourse(
   } catch {
     monde = null; // pas de WebGL : la séance continue sans 3D
   }
+
+  mode.monter(racine.querySelector<HTMLElement>('.course')!, monde);
 
   const seance = new Seance();
   let etat: EtatSeance = seance.etat();
@@ -148,6 +152,7 @@ export async function afficherCourse(
     const dt = Math.min(0.1, (maintenant - precedent) / 1000);
     precedent = maintenant;
     monde?.mettreAJour(etat.enPause ? 0 : etat.vitesseKmh, dt);
+    mode.image(dt, etat);
     monde?.afficher();
     elVitesse.textContent = etat.vitesseKmh.toFixed(1);
     elDistance.textContent = formaterDistance(etat.distanceM);
@@ -164,7 +169,11 @@ export async function afficherCourse(
     actif = false;
     sourceActive.arreter();
     nettoyages.forEach((f) => f());
+    mode.detruire();
     monde?.detruire();
-    surFin(seance.terminer(new Date()));
+    const sortie = seance.terminer(new Date(), mode.id);
+    const resultat = mode.resultat();
+    if (resultat) sortie.resultat = resultat;
+    surFin(sortie);
   };
 }

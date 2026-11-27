@@ -14,6 +14,9 @@ export function afficherFin(
         <dt>Distance</dt><dd data-testid="resume-distance">${formaterDistance(sortie.distanceM)}</dd>
         <dt>Durée</dt><dd>${formaterDuree(sortie.dureeS)}</dd>
         <dt>Allure moyenne</dt><dd>${formaterAllure(sortie.distanceM, sortie.dureeS)}</dd>
+        ${sortie.resultat ? `<dt>Score</dt><dd data-testid="resume-score">${sortie.resultat.score}</dd>
+        <dt>Pièces</dt><dd>${sortie.resultat.pieces}</dd>
+        <dt>Boss vaincus</dt><dd>${sortie.resultat.bossVaincus}</dd>` : ''}
       </dl>
       ${enregistree ? '' : '<p class="erreur" data-testid="non-enregistree">Sortie non enregistrée sur la tablette.</p>'}
       <button class="principal" id="retour" data-testid="retour">Retour</button>
