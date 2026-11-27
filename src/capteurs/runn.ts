@@ -50,8 +50,22 @@ export class RunnSource implements SourceTapis {
   }
 
   private async connecter(): Promise<void> {
-    if (!this.appareil?.gatt) throw new Error('Aucun appareil sélectionné.');
-    const serveur = await this.appareil.gatt.connect();
+    const gatt = this.appareil?.gatt;
+    if (!gatt) throw new Error('Aucun appareil sélectionné.');
+    let minuteur: ReturnType<typeof setTimeout> | undefined;
+    const delai = new Promise<never>((_, rejeter) => {
+      minuteur = setTimeout(() => rejeter(new Error('Délai de connexion dépassé.')), 10_000);
+    });
+    let serveur: BluetoothRemoteGATTServer;
+    try {
+      serveur = await Promise.race([gatt.connect(), delai]);
+    } finally {
+      clearTimeout(minuteur);
+    }
+    if (this.arretVolontaire) {
+      gatt.disconnect();
+      return;
+    }
     this.caracteristique?.removeEventListener('characteristicvaluechanged', this.surValeur);
 
     let car: BluetoothRemoteGATTCharacteristic;
@@ -64,17 +78,24 @@ export class RunnSource implements SourceTapis {
           ? null
           : { t: Date.now(), vitesseKmh: d.vitesseKmh, inclinaisonPct: d.inclinaisonPct };
       };
-    } catch {
+      car.addEventListener('characteristicvaluechanged', this.surValeur);
+      await car.startNotifications();
+    } catch (e) {
+      if ((e as DOMException).name !== 'NotFoundError') throw e;
       const service = await serveur.getPrimaryService(RSC);
       car = await service.getCharacteristic(RSC_MESURE);
       this.decoder = (dv) => {
         const d = decoderRscMesure(dv);
         return d ? { t: Date.now(), vitesseKmh: d.vitesseKmh, inclinaisonPct: null } : null;
       };
+      car.addEventListener('characteristicvaluechanged', this.surValeur);
+      await car.startNotifications();
     }
-    car.addEventListener('characteristicvaluechanged', this.surValeur);
-    await car.startNotifications();
     this.caracteristique = car;
+    if (this.arretVolontaire) {
+      gatt.disconnect();
+      return;
+    }
   }
 
   arreter(): void {
