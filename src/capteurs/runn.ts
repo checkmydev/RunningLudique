@@ -59,6 +59,9 @@ export class RunnSource implements SourceTapis {
     let serveur: BluetoothRemoteGATTServer;
     try {
       serveur = await Promise.race([gatt.connect(), delai]);
+    } catch (e) {
+      gatt.disconnect(); // une connexion tardive ne doit pas laisser le Runn connecté
+      throw e;
     } finally {
       clearTimeout(minuteur);
     }
