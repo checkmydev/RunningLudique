@@ -11,21 +11,31 @@ const BOUTONS: ReadonlyArray<readonly [number, Action]> = [
   [5, 'tirer'],
 ];
 const SEUIL_STICK = 0.6;
+const SEUIL_RELACHE = 0.3;
+/** Boutons fiables sur une manette sans disposition standard. */
+const BOUTONS_NON_STANDARD = new Set([0, 1]);
 
 export interface EtatManette {
   boutons: boolean[];
   axeX: number;
+  /** Disposition standard (mapping === 'standard') ; sinon seuls les boutons 0, 1 et le stick sont lus. */
+  standard: boolean;
 }
 
 /** Transforme l'état brut d'une manette en actions, une seule fois par appui. */
 export class LecteurManette {
   private precedent = new Set<Action>();
 
+  reinitialiser(): void {
+    this.precedent = new Set();
+  }
+
   lire(etat: EtatManette): Action[] {
     const actuel = new Set<Action>();
-    for (const [i, action] of BOUTONS) if (etat.boutons[i]) actuel.add(action);
-    if (etat.axeX < -SEUIL_STICK) actuel.add('gauche');
-    if (etat.axeX > SEUIL_STICK) actuel.add('droite');
+    for (const [i, action] of BOUTONS) if ((etat.standard || BOUTONS_NON_STANDARD.has(i)) && etat.boutons[i]) actuel.add(action);
+    const seuil = (a: Action) => (this.precedent.has(a) ? SEUIL_RELACHE : SEUIL_STICK);
+    if (etat.axeX < -seuil('gauche')) actuel.add('gauche');
+    if (etat.axeX > seuil('droite')) actuel.add('droite');
     const nouvelles = [...actuel].filter((a) => !this.precedent.has(a));
     this.precedent = actuel;
     return nouvelles;
