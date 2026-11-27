@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import type { Mesh } from 'three';
 import type { EtatArcade, TypeObjet } from '../jeu/arcade/types';
 import { VueArcade } from './arcade3d';
+import { gabarit, type Modele, type Modeles } from './modeles';
 
 const TYPES: TypeObjet[] = ['rocher', 'barriere', 'piece', 'caisse', 'creature'];
 
@@ -34,6 +36,34 @@ describe('VueArcade', () => {
     }
     expect(vue.groupe.children.length).toBeLessThanOrEqual(3);
     expect(geos.size).toBeLessThanOrEqual(12);
+    vue.detruire();
+    vue.detruire();
+  });
+});
+
+function fauxModele(clips: string[] = []): Modele {
+  const objet = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial());
+  objet.name = 'corps';
+  const piste = new THREE.NumberKeyframeTrack('corps.position[y]', [0, 1], [0, 1]);
+  return { gabarit: gabarit(objet, { taille: 1 }), clips: clips.map((n) => new THREE.AnimationClip(n, 1, [piste])) };
+}
+
+describe('VueArcade avec modèles', () => {
+  it('anime les créatures et libère leurs animateurs quand elles sortent', () => {
+    const creature = fauxModele(['Idle', 'Walk']);
+    const statique = fauxModele();
+    const modeles = {
+      piece: statique, caisse: statique, barriere: statique, rocher: statique, projectile: statique,
+      creatures: [creature], boss: creature,
+    } as unknown as Modeles;
+    const vue = new VueArcade(modeles);
+    for (let i = 0; i < 300; i++) vue.synchroniser(etat(i), 0.016);
+    expect(vue.groupe.children.length).toBeLessThanOrEqual(3);
+    const geos = new Set<string>();
+    vue.groupe.traverse((o) => {
+      if ((o as Mesh).isMesh) geos.add((o as Mesh).geometry.uuid);
+    });
+    expect(geos.size).toBeLessThanOrEqual(2); // les clones partagent la géométrie des gabarits
     vue.detruire();
     vue.detruire();
   });

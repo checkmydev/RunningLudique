@@ -1,14 +1,16 @@
 import * as THREE from 'three';
 import { REGLES } from '../jeu/arcade/arcade';
 import type { EtatArcade, TypeObjet } from '../jeu/arcade/types';
+import { Animateur, cloner, type Modeles } from './modeles';
 
 export const LARGEUR_COULOIR = 1.5;
 const DISTANCE_BOSS = 25;
+const HAUTEUR_PIECE = 0.5;
 
 const mat = (color: number, emissive = 0x000000) =>
   new THREE.MeshStandardMaterial({ color, emissive, flatShading: true, roughness: 0.8 });
 
-/** Ressources 3D partagées par tous les objets (créées une fois, libérées par detruire). */
+/** Ressources 3D partagées par tous les objets en formes simples (créées une fois, libérées par detruire). */
 interface Ressources {
   rocher: [THREE.BufferGeometry, THREE.Material];
   barre: [THREE.BufferGeometry, THREE.Material];
@@ -44,7 +46,7 @@ function res(): Ressources {
 
 const mesh = ([g, m]: [THREE.BufferGeometry, THREE.Material]) => new THREE.Mesh(g, m);
 
-function creerObjet(type: TypeObjet): THREE.Object3D {
+function creerObjetSimple(type: TypeObjet): THREE.Object3D {
   const r = res();
   const g = new THREE.Group();
   switch (type) {
@@ -91,7 +93,7 @@ function creerObjet(type: TypeObjet): THREE.Object3D {
   return g;
 }
 
-function creerBoss(): THREE.Group {
+function creerBossSimple(): THREE.Group {
   const r = res();
   const g = new THREE.Group();
   const corps = mesh(r.bossCorps);
@@ -106,18 +108,60 @@ function creerBoss(): THREE.Group {
   return g;
 }
 
+/** Objet affiché, avec son animateur s'il est animé (créatures). */
+interface Affiche {
+  objet: THREE.Object3D;
+  animateur: Animateur | null;
+}
+
 /** Affiche l'état de l'Arcade : objets, boss et projectiles. N'a aucune règle de jeu. */
 export class VueArcade {
   readonly groupe = new THREE.Group();
-  private readonly objets = new Map<number, THREE.Object3D>();
-  private readonly projectiles = new Map<number, THREE.Mesh>();
-  private readonly boss = creerBoss();
+  private readonly objets = new Map<number, Affiche>();
+  private readonly projectiles = new Map<number, THREE.Object3D>();
+  private readonly boss: THREE.Object3D;
+  private readonly animateurBoss: Animateur | null = null;
   private temps = 0;
 
-  constructor() {
+  /** `modeles` : modèles 3D chargés, ou null pour les formes simples. */
+  constructor(private readonly modeles: Modeles | null = null) {
+    if (modeles) {
+      this.boss = cloner(modeles.boss);
+      this.animateurBoss = new Animateur(this.boss, modeles.boss.clips);
+      this.animateurBoss.jouer('Idle');
+    } else {
+      this.boss = creerBossSimple();
+    }
     this.boss.visible = false;
     this.boss.position.z = -DISTANCE_BOSS;
     this.groupe.add(this.boss);
+  }
+
+  private creerObjet(type: TypeObjet, id: number): Affiche {
+    const m = this.modeles;
+    if (!m) return { objet: creerObjetSimple(type), animateur: null };
+    if (type === 'creature') {
+      const modele = m.creatures[id % m.creatures.length];
+      const objet = cloner(modele);
+      const animateur = new Animateur(objet, modele.clips);
+      animateur.jouer('Walk', { fondu: 0 });
+      animateur.mixer.setTime((id * 0.37) % 1); // pas toutes au même pas
+      return { objet, animateur };
+    }
+    const objet = new THREE.Group();
+    const modele = cloner(m[type]);
+    if (type === 'piece') modele.position.y = HAUTEUR_PIECE;
+    objet.add(modele);
+    return { objet, animateur: null };
+  }
+
+  /** Projectile centré sur son origine (le modèle est posé sur son bas) pour tourner sur lui-même. */
+  private creerProjectile(m: Modeles): THREE.Object3D {
+    const g = new THREE.Group();
+    const bombe = cloner(m.projectile);
+    bombe.position.y = -0.3;
+    g.add(bombe);
+    return g;
   }
 
   synchroniser(etat: EtatArcade, dt: number): void {
@@ -127,19 +171,24 @@ export class VueArcade {
     for (const o of etat.objets) {
       if (!o.actif) continue;
       vus.add(o.id);
-      let m = this.objets.get(o.id);
-      if (!m) {
-        m = creerObjet(o.type);
-        this.objets.set(o.id, m);
-        this.groupe.add(m);
+      let a = this.objets.get(o.id);
+      if (!a) {
+        a = this.creerObjet(o.type, o.id);
+        this.objets.set(o.id, a);
+        this.groupe.add(a.objet);
       }
-      m.position.x = o.couloir * LARGEUR_COULOIR;
-      m.position.z = -(o.d - etat.distanceM);
-      if (o.type === 'piece') m.rotation.y = this.temps * 3;
+      a.objet.position.x = o.couloir * LARGEUR_COULOIR;
+      a.objet.position.z = -(o.d - etat.distanceM);
+      if (o.type === 'piece') {
+        a.objet.rotation.y = this.temps * 3;
+        a.objet.position.y = Math.sin(this.temps * 4 + o.id) * 0.08;
+      }
+      a.animateur?.mettreAJour(dt);
     }
-    for (const [id, m] of this.objets) {
+    for (const [id, a] of this.objets) {
       if (!vus.has(id)) {
-        this.groupe.remove(m);
+        this.groupe.remove(a.objet);
+        a.animateur?.detruire();
         this.objets.delete(id);
       }
     }
@@ -148,20 +197,24 @@ export class VueArcade {
     this.boss.visible = b !== null;
     const projectilesVus = new Set<number>();
     if (b) {
+      for (const ev of etat.evenements) if (ev.type === 'boss-touche') this.animateurBoss?.ponctuel('HitRecieve', 'Idle');
       this.boss.position.x += (b.couloir * LARGEUR_COULOIR - this.boss.position.x) * Math.min(1, dt * 5);
-      this.boss.position.y = Math.abs(Math.sin(this.temps * 2)) * 0.3;
+      if (!this.animateurBoss) this.boss.position.y = Math.abs(Math.sin(this.temps * 2)) * 0.3;
       for (const p of b.projectiles) {
         projectilesVus.add(p.id);
         let m = this.projectiles.get(p.id);
         if (!m) {
-          m = mesh(res().projectile);
+          m = this.modeles ? this.creerProjectile(this.modeles) : mesh(res().projectile);
           this.projectiles.set(p.id, m);
           this.groupe.add(m);
+          this.animateurBoss?.ponctuel('Bite_Front', 'Idle'); // le boss crache le projectile
         }
         const f = Math.max(0, p.impactDans / REGLES.volProjectileS); // 1 : au boss, 0 : au coureur
         m.position.set(p.couloir * LARGEUR_COULOIR, 0.6 + Math.sin(Math.PI * f) * 3, -DISTANCE_BOSS * f);
+        if (this.modeles) m.rotation.x = this.temps * 6;
       }
     }
+    if (this.boss.visible) this.animateurBoss?.mettreAJour(dt);
     for (const [id, m] of this.projectiles) {
       if (!projectilesVus.has(id)) {
         this.groupe.remove(m);
@@ -170,9 +223,12 @@ export class VueArcade {
     }
   }
 
-  /** Retire la vue de la scène et libère les ressources partagées (sans danger si répété). */
+  /** Retire la vue de la scène et libère ses ressources (sans danger si répété). */
   detruire(): void {
     this.groupe.removeFromParent();
+    for (const a of this.objets.values()) a.animateur?.detruire();
+    this.objets.clear();
+    this.animateurBoss?.detruire();
     if (!ressources) return;
     for (const [g, m] of Object.values(ressources)) {
       g.dispose();
