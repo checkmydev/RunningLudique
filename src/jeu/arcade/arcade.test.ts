@@ -39,6 +39,7 @@ describe('Arcade', () => {
     a.ajouter('rocher', 0, 8);
     const { etat, evenements } = avancer(a, 30, 10.8);
     expect(evenements.filter((e) => e.type === 'touche')).toHaveLength(1);
+    expect(evenements).toContainEqual({ type: 'touche', id: 14 });
     expect(etat.pieces).toBe(2); // 12 ramassées − 10
     expect(etat.combo).toBe(0);
     expect(etat.trebucheRestantS).toBeGreaterThan(0);
@@ -75,7 +76,9 @@ describe('Arcade', () => {
     a.ajouter('caisse', 0, 10);
     a.ajouter('creature', 0, 15);
     const etat = a.tick(0.1, 10, ['tirer', 'tirer']);
-    expect(etat.evenements).toContainEqual({ type: 'detruit', objet: 'caisse' });
+    expect(etat.evenements).toContainEqual({ type: 'tir' });
+    expect(etat.evenements.filter((e) => e.type === 'tir')).toHaveLength(1);
+    expect(etat.evenements).toContainEqual({ type: 'detruit', objet: 'caisse', id: 1 });
     expect(etat.evenements.filter((e) => e.type === 'detruit')).toHaveLength(1);
     expect(etat.pieces).toBe(5);
     expect(etat.objets.some((o) => o.type === 'creature')).toBe(true);
@@ -84,7 +87,7 @@ describe('Arcade', () => {
   it('ne touche rien hors de portée', () => {
     const a = sansGeneration();
     a.ajouter('creature', 0, 40);
-    expect(a.tick(0.1, 10, ['tirer']).evenements).toEqual([]);
+    expect(a.tick(0.1, 10, ['tirer']).evenements).toEqual([{ type: 'tir' }]);
   });
 
   it('est figé à l’arrêt', () => {
@@ -119,6 +122,28 @@ describe('Arcade', () => {
     expect(etat.bossVaincus).toBe(1);
     expect(etat.boss).toBeNull();
     expect(etat.pieces).toBe(50); // les projectiles reçus avant (à 0 pièce) ne coûtent rien
+  });
+
+  it('signale les tirs qui touchent le boss', () => {
+    const a = sansGeneration();
+    const { etat } = avancer(a, 2005, 36);
+    expect(etat.boss?.couloir).toBe(0);
+    expect(a.tick(0.1, 36, ['tirer']).evenements).toContainEqual({ type: 'boss-touche' });
+  });
+
+  it('place les boss à distances fixes (4 km après le premier)', () => {
+    const a = sansGeneration();
+    let boss = 0;
+    let distanceDeuxieme = 0;
+    for (let i = 0; i < 4500 && !distanceDeuxieme; i++) {
+      const etat = a.tick(0.1, 36, []);
+      if (etat.evenements.some((e) => e.type === 'boss-arrive')) {
+        boss++;
+        if (boss === 2) distanceDeuxieme = etat.distanceM;
+      }
+    }
+    expect(distanceDeuxieme).toBeGreaterThanOrEqual(4000);
+    expect(distanceDeuxieme).toBeLessThan(4004);
   });
 
   it('laisse partir le boss au bout de 60 s', () => {

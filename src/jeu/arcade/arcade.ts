@@ -9,13 +9,13 @@ export const REGLES = {
   rechargeTirS: 0.4,
   porteeTirM: 30,
   premierObjetM: 30,
-  intervalleMinM: 12,
-  intervalleMaxM: 20,
+  intervalleMinM: 9,
+  intervalleMaxM: 16,
   visibiliteM: 80,
   comboParPalier: 5,
   multiplicateurMax: 5,
   distanceBossM: 2000,
-  pvBoss: 10,
+  pvBoss: 15,
   dureeBossS: 60,
   tirBossS: 3,
   volProjectileS: 1.5,
@@ -97,6 +97,7 @@ export class Arcade {
     if (a === 'sauter' && e.sautRestantS === 0) e.sautRestantS = REGLES.dureeSautS;
     if (a === 'tirer' && this.recharge === 0) {
       this.recharge = REGLES.rechargeTirS;
+      e.evenements.push({ type: 'tir' });
       this.tirer();
     }
   }
@@ -106,6 +107,7 @@ export class Arcade {
     if (e.boss) {
       if (e.boss.couloir !== e.couloir) return;
       e.boss.pv -= 1;
+      e.evenements.push({ type: 'boss-touche' });
       e.score += 20 * e.multiplicateur;
       if (e.boss.pv <= 0) this.finirBoss(true);
       return;
@@ -125,7 +127,7 @@ export class Arcade {
     e.combo += 1;
     e.score += 10 * e.multiplicateur;
     if (cible.type === 'caisse') e.pieces += 5;
-    e.evenements.push({ type: 'detruit', objet: cible.type });
+    e.evenements.push({ type: 'detruit', objet: cible.type, id: cible.id });
   }
 
   private franchir(avant: number, apres: number): void {
@@ -147,7 +149,7 @@ export class Arcade {
         continue;
       }
       o.actif = false;
-      this.toucher();
+      this.toucher(o.id);
     }
   }
 
@@ -158,13 +160,13 @@ export class Arcade {
     e.evenements.push({ type: 'esquive' });
   }
 
-  private toucher(): void {
+  private toucher(id: number): void {
     const e = this.e;
     if (e.trebucheRestantS > 0) return;
     e.pieces = Math.max(0, e.pieces - REGLES.perteParTouche);
     e.combo = 0;
     e.trebucheRestantS = REGLES.dureeTrebucheS;
-    e.evenements.push({ type: 'touche' });
+    e.evenements.push({ type: 'touche', id });
   }
 
   private generer(): void {
@@ -213,7 +215,7 @@ export class Arcade {
     b.prochainDeplacementS -= dt;
     for (const p of b.projectiles) p.impactDans -= dt;
     for (const p of b.projectiles.filter((p) => p.impactDans <= 0)) {
-      if (p.couloir === e.couloir && e.sautRestantS === 0) this.toucher();
+      if (p.couloir === e.couloir && e.sautRestantS === 0) this.toucher(p.id);
       else this.reussir();
     }
     b.projectiles = b.projectiles.filter((p) => p.impactDans > 0);
@@ -239,7 +241,7 @@ export class Arcade {
       e.evenements.push({ type: 'boss-parti' });
     }
     e.boss = null;
-    this.prochainBossM = e.distanceM + REGLES.distanceBossM;
+    while (this.prochainBossM <= e.distanceM) this.prochainBossM += REGLES.distanceBossM;
     this.prochainObjetM = Math.max(this.prochainObjetM, e.distanceM + REGLES.premierObjetM);
   }
 }

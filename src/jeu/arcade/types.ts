@@ -29,9 +29,11 @@ export interface Boss {
 
 export type Evenement =
   | { type: 'piece' }
-  | { type: 'touche' }
+  | { type: 'touche'; id: number }
   | { type: 'esquive' }
-  | { type: 'detruit'; objet: TypeObjet }
+  | { type: 'tir' }
+  | { type: 'boss-touche' }
+  | { type: 'detruit'; objet: TypeObjet; id: number }
   | { type: 'boss-arrive' }
   | { type: 'boss-vaincu' }
   | { type: 'boss-parti' };

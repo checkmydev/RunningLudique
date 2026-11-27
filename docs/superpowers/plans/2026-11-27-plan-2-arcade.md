@@ -12,12 +12,12 @@
 
 **Choix de règles (design §4.4, précisés ici) :**
 - Couloirs −1/0/+1, 1,5 m de large. Gauche/droite = un couloir par appui.
-- Un objet tous les 12 à 20 m (graine aléatoire) : 35 % rangée de 5 pièces, 20 % rocher, 20 % barrière, 13 % caisse, 12 % créature.
+- Un objet tous les 9 à 16 m (graine aléatoire) : 35 % rangée de 5 pièces, 20 % rocher, 20 % barrière, 13 % caisse, 12 % créature.
 - Rocher, caisse, créature dans son couloir = touché. Barrière dans son couloir = touché sauf en plein saut (0,8 s). Obstacle franchi sans être touché (ou dans un autre couloir) = esquive.
 - Tir (recharge 0,4 s) : détruit la caisse/créature la plus proche dans son couloir à 30 m maximum. Caisse = +5 pièces.
 - Esquive / destruction = combo +1, +10 × multiplicateur. Multiplicateur = 1 + combo/5 (entier), maximum 5. Pièce = +1 pièce, +1 × multiplicateur.
 - Touché : −10 pièces (pas en dessous de 0), combo à 0, 1 s d'invulnérabilité (trébuche).
-- Boss tous les 2 000 m : plus d'objets 20 m avant ; 10 points de vie ; change de couloir toutes les 4 s ; tire toutes les 3 s un projectile qui tombe 1,5 s plus tard dans un couloir (sauter ou changer de couloir pour l'éviter). Tir dans le couloir du boss = −1 PV, +20 × multiplicateur. Vaincu en moins de 60 s : +50 pièces, +500 points ; sinon il s'enfuit.
+- Boss à distances fixes, à 2, 4, 6 km… (même si le précédent est parti) : plus d'objets 20 m avant ; 15 points de vie ; change de couloir toutes les 4 s ; tire toutes les 3 s un projectile qui tombe 1,5 s plus tard dans un couloir (sauter ou changer de couloir pour l'éviter). Tir dans le couloir du boss = −1 PV, +20 × multiplicateur. Vaincu en moins de 60 s : +50 pièces, +500 points ; sinon il s'enfuit.
 - Vitesse nulle (pause) : le jeu est figé.
 
 ## Structure des fichiers
