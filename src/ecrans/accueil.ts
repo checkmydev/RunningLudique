@@ -1,3 +1,4 @@
+import { modeParDefaut } from './mode-defaut';
 import { bluetoothDisponible, RunnSource } from '../capteurs/runn';
 import { autoParDefaut, SourceSimulee } from '../capteurs/simulee';
 import type { SourceTapis } from '../capteurs/types';
@@ -38,12 +39,13 @@ export async function afficherAccueil(
     </main>`;
 
   const CLE_MODE = 'running-ludique.mode';
-  let modeChoisi: IdMode = 'libre';
+  let stocke: string | null = null;
   try {
-    if (localStorage.getItem(CLE_MODE) === 'arcade') modeChoisi = 'arcade';
+    stocke = localStorage.getItem(CLE_MODE);
   } catch {
-    // stockage indisponible : mode libre
+    // stockage indisponible : mode par défaut de l'appareil
   }
+  let modeChoisi: IdMode = modeParDefaut(stocke, navigator.userAgent);
   const boutonsMode = racine.querySelectorAll<HTMLButtonElement>('.mode');
   const marquerMode = () => boutonsMode.forEach((b) => b.classList.toggle('actif', b.dataset.mode === modeChoisi));
   marquerMode();

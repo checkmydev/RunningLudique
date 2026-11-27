@@ -1,16 +1,25 @@
 /**
  * Mouvements du joueur dans le casque (première personne). Confort avant tout : on ne déplace la tête
- * que latéralement (changement de couloir) et très peu en hauteur (saut), toujours sans à-coup.
+ * que latéralement (changement de couloir) et en hauteur pendant un saut (au-dessus des obstacles), toujours sans à-coup.
  */
 
-/** Hauteur maximale de la « levée » du point de vue pendant un saut (le coureur, lui, saute 1,8 m). */
-export const LEVEE_MAX_M = 0.35;
+/**
+ * Hauteur de la « levée » du point de vue pendant un saut : au-dessus des obstacles (1 m au plus),
+ * sinon on a l'impression de sauter dedans (retour du premier essai sur Quest 3, 28/11 ; 0,35 m avant).
+ */
+export const LEVEE_MAX_M = 1.1;
+/** Part du saut consacrée à la montée (et autant à la descente) ; palier entre les deux. */
+const PART_MONTEE = 0.25;
 
-/** Levée du point de vue selon l'avancement du saut (0 → 1), nulle au sol ; pentes nulles aux extrémités. */
+/** Rampe 0 → 1 à dérivées première et seconde nulles aux deux bouts (« smootherstep »). */
+const rampeDouce = (t: number) => t * t * t * (t * (6 * t - 15) + 10);
+
+/** Levée du point de vue selon l'avancement du saut (0 → 1) : montée douce, palier, descente douce. */
 export function leveeSaut(phase: number | null): number {
   if (phase === null) return 0;
-  const s = Math.sin(Math.PI * Math.min(1, Math.max(0, phase)));
-  return LEVEE_MAX_M * s * s;
+  const p = Math.min(1, Math.max(0, phase));
+  const bord = Math.min(p, 1 - p) / PART_MONTEE;
+  return LEVEE_MAX_M * (bord >= 1 ? 1 : rampeDouce(bord));
 }
 
 /** État d'un ressort amorti (valeur et vitesse), modifié sur place. */

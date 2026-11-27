@@ -8,10 +8,15 @@ describe('leveeSaut', () => {
     expect(leveeSaut(1)).toBeCloseTo(0);
   });
 
-  it('au plus haut au milieu du saut, sans dépasser 0,5 m', () => {
-    expect(leveeSaut(0.5)).toBeCloseTo(LEVEE_MAX_M);
-    expect(LEVEE_MAX_M).toBeLessThanOrEqual(0.5);
-    for (let p = 0; p <= 1; p += 0.05) expect(leveeSaut(p)).toBeLessThanOrEqual(LEVEE_MAX_M + 1e-9);
+  it('passe au-dessus des obstacles (1 m au plus) pendant presque tout le saut', () => {
+    expect(LEVEE_MAX_M).toBeGreaterThan(1);
+    expect(LEVEE_MAX_M).toBeLessThanOrEqual(1.2);
+    for (let p = 0.25; p <= 0.75; p += 0.05) expect(leveeSaut(p)).toBeCloseTo(LEVEE_MAX_M);
+    for (let p = 0; p <= 1; p += 0.01) expect(leveeSaut(p)).toBeLessThanOrEqual(LEVEE_MAX_M + 1e-9);
+  });
+
+  it('monte et redescend sans à-coup (courbe continue, pas de saut de plus de 15 cm par centième)', () => {
+    for (let p = 0; p < 1; p += 0.01) expect(Math.abs(leveeSaut(p + 0.01) - leveeSaut(p))).toBeLessThan(0.15);
   });
 
   it('démarre en douceur (pente nulle au décollage)', () => {
