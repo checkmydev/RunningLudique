@@ -12,6 +12,10 @@ const MATS_FEUILLAGE = [0x2e8b57, 0x3cb371].map(
   (color) => new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 1 }),
 );
 const GEO_DALLE = new THREE.BoxGeometry(0.3, 0.02, 1.2);
+/** En passthrough, seuls les éléments à moins de cette distance du chemin restent (quelques arbres en bordure). */
+const ECART_MAX_PASSTHROUGH = 7;
+const OPACITE_CHEMIN_PASSTHROUGH = 0.55;
+const MATRICE_NULLE = new THREE.Matrix4().makeScale(0, 0, 0);
 
 /** Un morceau d'élément de décor : une géométrie, un matériau et sa place dans l'élément. */
 interface Piece {
@@ -84,6 +88,8 @@ function sortesModeles(d: Modeles['decor']): Sorte[] {
 
 interface Element {
   repere: THREE.Object3D;
+  /** Faux pour les dalles du chemin, toujours visibles. */
+  masquable: boolean;
   maillages: THREE.InstancedMesh[];
   locaux: THREE.Matrix4[];
   index: number;
@@ -91,6 +97,9 @@ interface Element {
 
 export class Decor {
   readonly groupe = new THREE.Group();
+  readonly sol: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
+  readonly chemin: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
+  private passthrough = false;
   /** Repères de position de tout ce qui défile (dalles et éléments). */
   private readonly mobiles: THREE.Object3D[] = [];
   private readonly elements: Element[] = [];
@@ -98,16 +107,16 @@ export class Decor {
   private readonly matrice = new THREE.Matrix4();
 
   constructor(alea: () => number = Math.random, modeles: Modeles | null = null) {
-    const sol = new THREE.Mesh(
+    const sol = (this.sol = new THREE.Mesh(
       new THREE.PlaneGeometry(200, 200),
       new THREE.MeshStandardMaterial({ color: 0x7cc957, roughness: 1 }),
-    );
+    ));
     sol.rotation.x = -Math.PI / 2;
 
-    const chemin = new THREE.Mesh(
+    const chemin = (this.chemin = new THREE.Mesh(
       new THREE.PlaneGeometry(5, 200),
       new THREE.MeshStandardMaterial({ color: 0xd9b382, roughness: 1 }),
-    );
+    ));
     chemin.rotation.x = -Math.PI / 2;
     chemin.position.y = 0.01;
     this.groupe.add(sol, chemin);
@@ -127,7 +136,7 @@ export class Decor {
       taille: [1, 0],
       poids: 0,
     };
-    this.ajouterSorte(sorteDalle, dalles.map((repere) => ({ repere, locaux: [sorteDalle.pieces[0].local] })), false);
+    this.ajouterSorte(sorteDalle, dalles.map((repere) => ({ repere, locaux: [sorteDalle.pieces[0].local] })), false, false);
 
     const sortes = modeles ? sortesModeles(modeles.decor) : sortesSimples();
     const poidsTotal = sortes.reduce((t, s) => t + s.poids, 0);
@@ -145,7 +154,7 @@ export class Decor {
       const locaux = sorte.varier ? sorte.varier(alea) : sorte.pieces.map((p) => p.local);
       parSorte[k].push({ repere, locaux });
     }
-    sortes.forEach((s, k) => this.ajouterSorte(s, parSorte[k], modeles !== null));
+    sortes.forEach((s, k) => this.ajouterSorte(s, parSorte[k], modeles !== null, true));
     this.mettreAJourInstances();
   }
 
@@ -153,6 +162,7 @@ export class Decor {
     sorte: Sorte,
     elements: Array<{ repere: THREE.Object3D; locaux: THREE.Matrix4[] }>,
     partage: boolean,
+    masquable: boolean,
   ): void {
     if (elements.length === 0) return;
     const maillages = sorte.pieces.map((p) => {
@@ -165,7 +175,7 @@ export class Decor {
     });
     elements.forEach(({ repere, locaux }, index) => {
       this.mobiles.push(repere);
-      this.elements.push({ repere, maillages, locaux, index });
+      this.elements.push({ repere, masquable, maillages, locaux, index });
     });
   }
 
@@ -173,11 +183,25 @@ export class Decor {
     for (let i = 0; i < this.elements.length; i++) {
       const e = this.elements[i];
       e.repere.updateMatrix();
+      const masque = this.passthrough && e.masquable && Math.abs(e.repere.position.x) > ECART_MAX_PASSTHROUGH;
       for (let j = 0; j < e.locaux.length; j++) {
-        e.maillages[j].setMatrixAt(e.index, this.matrice.multiplyMatrices(e.repere.matrix, e.locaux[j]));
+        const m = masque ? MATRICE_NULLE : this.matrice.multiplyMatrices(e.repere.matrix, e.locaux[j]);
+        e.maillages[j].setMatrixAt(e.index, m);
       }
     }
     for (let i = 0; i < this.maillages.length; i++) this.maillages[i].instanceMatrix.needsUpdate = true;
+  }
+
+  /** Passthrough : la pièce réelle remplace le sol ; chemin translucide, seuls les éléments proches restent. */
+  definirPassthrough(actif: boolean): void {
+    this.passthrough = actif;
+    this.sol.visible = !actif;
+    const m = this.chemin.material;
+    m.transparent = actif;
+    m.opacity = actif ? OPACITE_CHEMIN_PASSTHROUGH : 1;
+    m.depthWrite = !actif;
+    m.needsUpdate = true;
+    this.mettreAJourInstances();
   }
 
   /** Fait défiler le décor vers le coureur de `metres`. */

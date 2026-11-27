@@ -9,6 +9,7 @@ export type Affichage = 'ecran' | 'vr' | 'passthrough';
 
 /** Hauteur des yeux supposée quand le casque ne connaît pas le sol (espace « local »). */
 const YEUX_SANS_SOL_M = 1.6;
+const CIEL = 0x9fd8ff;
 
 const FOV_BASE = 60;
 const FOV_MAX = 85;
@@ -37,8 +38,6 @@ export class Monde {
   ) {
     this.coureur = new Coureur(modeles);
     this.decor = new Decor(Math.random, modeles);
-    this.scene.background = new THREE.Color(0x9fd8ff);
-    this.scene.fog = new THREE.Fog(0x9fd8ff, 30, 90);
     this.placerCamera(0);
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x5a8f3c, 1.2));
     const soleil = new THREE.DirectionalLight(0xffffff, 1.5);
@@ -74,6 +73,12 @@ export class Monde {
     const xr = affichage !== 'ecran';
     this.coureur.groupe.visible = !xr; // première personne : on est le coureur
     this.decalageY = xr && !solConnu ? YEUX_SANS_SOL_M : 0;
+    // Passthrough : la pièce réelle sert de fond (ni ciel, ni brouillard, ni grand sol).
+    const passthrough = affichage === 'passthrough';
+    this.scene.background = passthrough ? null : new THREE.Color(CIEL);
+    this.scene.fog = passthrough ? null : new THREE.Fog(CIEL, 30, 90);
+    this.rendu.setClearAlpha(passthrough ? 0 : 1);
+    this.decor.definirPassthrough(passthrough);
     // En sortie de session, le moteur reprend sa taille d'écran juste après : on recalcule à l'image suivante.
     if (!xr) requestAnimationFrame(() => this.redimensionner());
   }
