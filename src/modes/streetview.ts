@@ -1,0 +1,245 @@
+import { formaterKm } from '../ecrans/format';
+import type { EtatSeance, ResultatStreetView } from '../seance/types';
+import { fournisseursDisponibles, Repli, type VueRue } from '../streetview/fournisseurs';
+import { Polyligne } from '../streetview/geo';
+import { nomTrajet, obtenirTrajet, type Trajet } from '../streetview/itineraire';
+import { LecteurVues, messageEtat, type ImageVue } from '../streetview/lecteur';
+import {
+  avancerSurTrajet,
+  compterImages,
+  ecrireProgression,
+  lireChoix,
+  lireCleApi,
+  lireJetonMapillary,
+  lirePas,
+  lirePerso,
+  lireProgression,
+  type Stockage,
+} from '../streetview/reglages';
+import type { ModeJeu } from './types';
+
+type Fetch = (url: string) => Promise<Response>;
+
+/** Distance sans image au-delà de laquelle on l'annonce. */
+const SEUIL_SANS_IMAGE_M = 150;
+/** Sauvegarde de la progression pendant la course (en cas de fermeture de l'onglet). */
+const SAUVEGARDE_TOUS_LES_M = 50;
+const FONDU_MS = 500;
+const DUREE_ALERTE_S = 8;
+/** Champ horizontal montré d'un panorama 360° (le reste est hors écran). */
+const CHAMP_PANO_DEG = 90;
+const CREDIT_ITINERAIRE = 'Itinéraire © OpenStreetMap';
+
+/** Charge une image dans la mémoire du navigateur uniquement (aucun stockage persistant). */
+function chargerImage(url: string): Promise<HTMLImageElement> {
+  return new Promise((ok, ko) => {
+    const im = new Image();
+    im.decoding = 'async';
+    im.onload = () => ok(im);
+    im.onerror = () => ko(new Error('Image refusée'));
+    im.src = url;
+  });
+}
+
+/**
+ * Décalage horizontal (en largeurs d'écran) d'un panorama équirectangulaire pour regarder vers `cap`,
+ * l'image faisant 360/CHAMP_PANO_DEG largeurs d'écran et son milieu regardant vers `angle`.
+ */
+export function decalagePano(cap: number, angle = 0): number {
+  const largeur = 360 / CHAMP_PANO_DEG;
+  const frac = ((((0.5 + (cap - angle) / 360) % 1) + 1) % 1);
+  return 0.5 - frac * largeur;
+}
+
+/**
+ * Course dans les rues : les vues du trajet (Mapillary, Panoramax, Google) défilent avec la distance courue
+ * en fondu enchaîné ; la progression sur le trajet est gardée d'une séance à l'autre.
+ */
+export class ModeStreetView implements ModeJeu {
+  readonly id = 'streetview' as const;
+  readonly sans3D = true;
+
+  private trajet: Trajet | null = null;
+  private poly: Polyligne | null = null;
+  private lecteur: LecteurVues<HTMLImageElement> | null = null;
+  private repli: Repli | null = null;
+  private alertesVues = 0;
+  private alerte = '';
+  private alerteRestanteS = 0;
+  private departM = 0;
+  private positionM = 0;
+  private sauveeM = 0;
+  private detruit = false;
+  private affichee: ImageVue<HTMLImageElement> | null = null;
+  private texteProgression = '';
+  private texteMessage = '';
+  private el: {
+    couche: HTMLElement;
+    message: HTMLElement;
+    progression: HTMLElement;
+    avance: HTMLElement;
+    credits: HTMLElement;
+  } | null = null;
+
+  constructor(
+    private readonly stockage: Stockage,
+    private readonly f: Fetch = (url) => fetch(url),
+  ) {}
+
+  monter(ecran: HTMLElement): void {
+    ecran.classList.add('mode-streetview');
+    ecran.insertAdjacentHTML('afterbegin', '<div class="sv-couche" data-testid="sv-couche"></div>');
+    ecran.insertAdjacentHTML(
+      'beforeend',
+      `<div class="sv-message" data-testid="sv-message" hidden></div>
+       <div class="sv-trajet">
+         <div data-testid="sv-progression">Chargement du trajet…</div>
+         <div class="sv-barre"><div class="sv-avance"></div></div>
+         <div class="sv-credits" data-testid="sv-credits">${CREDIT_ITINERAIRE}</div>
+       </div>`,
+    );
+    const q = (sel: string) => ecran.querySelector<HTMLElement>(sel)!;
+    this.el = {
+      couche: q('.sv-couche'),
+      message: q('[data-testid="sv-message"]'),
+      progression: q('[data-testid="sv-progression"]'),
+      avance: q('.sv-avance'),
+      credits: q('[data-testid="sv-credits"]'),
+    };
+    if (!lireJetonMapillary(this.stockage)) {
+      this.alerter('Images Panoramax seulement : la couverture belge est meilleure avec un jeton Mapillary (réglages).');
+    }
+    void this.demarrer();
+  }
+
+  private async demarrer(): Promise<void> {
+    let trajet: Trajet;
+    try {
+      trajet = await obtenirTrajet(this.stockage, lireChoix(this.stockage), lirePerso(this.stockage), this.f);
+    } catch (e) {
+      if (!this.detruit) {
+        this.alerter(`Trajet indisponible : ${(e as Error).message}`, Infinity);
+        this.el!.progression.textContent = 'Trajet indisponible';
+      }
+      return;
+    }
+    if (this.detruit) return;
+    const poly = new Polyligne(trajet.points);
+    this.trajet = trajet;
+    this.poly = poly;
+    this.departM = Math.min(lireProgression(this.stockage, trajet.id), poly.longueurM);
+    this.positionM = this.sauveeM = this.departM;
+    const repli = new Repli(
+      fournisseursDisponibles(lireJetonMapillary(this.stockage), lireCleApi(this.stockage), this.f),
+    );
+    this.repli = repli;
+    this.lecteur = new LecteurVues<HTMLImageElement>(
+      {
+        trajet: poly,
+        pasM: lirePas(this.stockage),
+        chercher: (p) => repli.chercher(p),
+        charger: chargerImage,
+        surRequeteImage: (vue) => {
+          if (vue.source === 'google') compterImages(this.stockage, 1, new Date());
+        },
+      },
+      this.departM,
+    );
+  }
+
+  image(dt: number, etat: EtatSeance): void {
+    if (!this.el) return;
+    this.alerteRestanteS = Math.max(0, this.alerteRestanteS - dt);
+    const { poly, lecteur, trajet, repli } = this;
+    if (!poly || !lecteur || !trajet || !repli) {
+      this.message(this.alerteRestanteS > 0 ? this.alerte : '');
+      return;
+    }
+    if (repli.alertes.length > this.alertesVues) {
+      this.alertesVues = repli.alertes.length;
+      this.alerter(repli.alertes[repli.alertes.length - 1]);
+    }
+    const d = avancerSurTrajet(this.departM, etat.distanceM, poly.longueurM);
+    this.positionM = d;
+    lecteur.avancer(d);
+
+    const im = lecteur.imageA(d);
+    if (im && im !== this.affichee) this.montrer(im);
+
+    let msg = messageEtat(lecteur.etat);
+    if (!msg && this.alerteRestanteS > 0) msg = this.alerte;
+    if (!msg && d >= poly.longueurM) msg = `Arrivée à ${trajet.arrivee} !`;
+    if (!msg && lecteur.sansImage(d, SEUIL_SANS_IMAGE_M)) {
+      const p = poly.position(d);
+      msg = `Pas d’image ici (${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}) — on continue`;
+    }
+    this.message(msg ?? '');
+
+    const texte = `${trajet.depart} ▸ ${formaterKm(d)} km / ${formaterKm(poly.longueurM)} km`;
+    if (texte !== this.texteProgression) {
+      this.texteProgression = texte;
+      this.el.progression.textContent = texte;
+      this.el.avance.style.width = `${poly.longueurM > 0 ? (100 * d) / poly.longueurM : 0}%`;
+    }
+    if (d - this.sauveeM >= SAUVEGARDE_TOUS_LES_M) this.sauver();
+  }
+
+  /** Fondu enchaîné : la nouvelle vue apparaît par-dessus l'ancienne, retirée ensuite. */
+  private montrer(im: ImageVue<HTMLImageElement>): void {
+    const { couche, credits } = this.el!;
+    const vue: VueRue = im.vue;
+    const div = document.createElement('div');
+    div.className = vue.pano ? 'sv-image sv-pano' : 'sv-image';
+    div.dataset.testid = 'sv-image';
+    div.dataset.vue = vue.id;
+    div.dataset.source = vue.source;
+    div.setAttribute('role', 'img');
+    div.setAttribute('aria-label', vue.attribution);
+    div.style.backgroundImage = `url("${vue.url.replace(/"/g, '%22')}")`; // déjà en mémoire (préchargée)
+    if (vue.pano) div.style.backgroundPositionX = `${(decalagePano(im.cap, vue.angle) * 100).toFixed(2)}vw`;
+    const anciennes = Array.from(couche.children) as HTMLElement[];
+    anciennes.forEach((a) => delete a.dataset.testid);
+    couche.append(div);
+    requestAnimationFrame(() => div.classList.add('visible'));
+    setTimeout(() => anciennes.forEach((a) => a.remove()), FONDU_MS + 200);
+    credits.textContent = `${vue.attribution} · ${CREDIT_ITINERAIRE}`;
+    this.affichee = im;
+  }
+
+  private alerter(texte: string, dureeS = DUREE_ALERTE_S): void {
+    this.alerte = texte;
+    this.alerteRestanteS = dureeS;
+    this.message(texte);
+  }
+
+  private message(texte: string): void {
+    if (!this.el || texte === this.texteMessage) return;
+    this.texteMessage = texte;
+    this.el.message.textContent = texte;
+    this.el.message.hidden = !texte;
+  }
+
+  private sauver(): void {
+    if (!this.trajet) return;
+    ecrireProgression(this.stockage, this.trajet.id, this.positionM);
+    this.sauveeM = this.positionM;
+  }
+
+  resultat(): ResultatStreetView | undefined {
+    if (!this.trajet || !this.poly) return undefined;
+    return {
+      type: 'streetview',
+      trajet: nomTrajet(this.trajet),
+      gainM: Math.round(this.positionM - this.departM),
+      parcoursM: Math.round(this.positionM),
+      totalM: Math.round(this.poly.longueurM),
+    };
+  }
+
+  detruire(): void {
+    this.detruit = true;
+    this.lecteur?.arreter();
+    this.sauver();
+    this.el?.couche.replaceChildren(); // libère les images de la mémoire
+  }
+}

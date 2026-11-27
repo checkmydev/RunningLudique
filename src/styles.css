@@ -59,7 +59,7 @@ button.actif { border-color: #ffd166; background: rgba(255, 209, 102, 0.25); }
 }
 .pave-gauche button { border-radius: 50%; }
 .pave-droite button { border-radius: 18px; font-size: 1.2rem; }
-.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 1rem; }
+.modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.8rem; margin-bottom: 1rem; }
 .mode.actif { border-color: var(--accent); background: rgba(255, 90, 54, 0.25); }
 .chargement {
   position: absolute; inset: 0; display: grid; place-items: center; background: var(--nuit);
@@ -76,3 +76,49 @@ button.actif { border-color: #ffd166; background: rgba(255, 209, 102, 0.25); }
 }
 .securite-carte h2 { margin-top: 0; }
 .securite-boutons { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-top: 1rem; }
+
+/* --- Mode Street View ---------------------------------------------------------------------- */
+.sv-reglages {
+  margin: 0 0 1.2rem; padding: 1rem 1.2rem; border-radius: 16px; border: 2px solid rgba(255, 255, 255, 0.2);
+  display: flex; flex-direction: column; gap: 0.6rem;
+}
+.sv-reglages h2 { margin: 0; font-size: 1.3rem; }
+.sv-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; font-size: 1.1rem; }
+.sv-reglages input, .sv-reglages select {
+  font: inherit; font-size: 1.1rem; padding: 0.6rem 0.8rem; border-radius: 10px; min-width: 0;
+  border: 2px solid rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.08); color: var(--texte);
+}
+.sv-reglages select option { color: #000; }
+.sv-ligne input, .sv-ligne select { flex: 1 1 12rem; }
+.sv-perso { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.sv-perso[hidden] { display: none; }
+.sv-perso input { flex: 1 1 10rem; }
+.sv-note { margin: 0; opacity: 0.8; }
+.sv-note:empty { display: none; }
+.sv-conseil { color: #ffd166; opacity: 1; }
+.sv-sources { margin: 0; line-height: 1.6; }
+.sv-aide .sv-ligne { margin: 0.6rem 0; }
+.sv-aide { font-size: 0.95rem; line-height: 1.5; }
+.sv-aide summary { cursor: pointer; font-weight: 700; }
+.sv-aide code { overflow-wrap: anywhere; }
+.sv-couche { position: absolute; inset: 0; background: #000; overflow: hidden; }
+.sv-image {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transition: opacity 0.5s ease-in-out;
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+}
+/* Panorama 360° équirectangulaire : 90° de champ à l'écran, recadré horizontalement vers le cap du trajet. */
+.sv-pano { background-size: 400vw auto; background-repeat: repeat-x; background-position-y: center; }
+.sv-image.visible { opacity: 1; }
+.mode-streetview #scene { display: none; }
+.sv-trajet {
+  position: absolute; left: 1rem; bottom: 1rem; width: min(24rem, calc(100% - 2rem)); padding: 0.6rem 0.9rem;
+  border-radius: 14px; background: rgba(27, 42, 74, 0.75); font-size: 1.1rem; font-weight: 700;
+}
+.sv-barre { height: 0.5rem; margin: 0.4rem 0; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.25); }
+.sv-avance { width: 0; height: 100%; background: var(--accent); }
+.sv-credits { font-size: 0.8rem; font-weight: 400; opacity: 0.85; }
+.sv-message {
+  position: absolute; left: 50%; bottom: 6.5rem; transform: translateX(-50%); max-width: calc(100% - 2rem);
+  padding: 0.6rem 1rem; border-radius: 12px; background: rgba(27, 42, 74, 0.85); font-size: 1.1rem; text-align: center;
+}

@@ -1,0 +1,146 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "c1404617-50b3-49a5-a642-b30afe704ffc",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.3525151,
+     50.8466957
+    ]
+   },
+   "assets": {
+    "hd": {
+     "href": "https://panoramax.openstreetmap.fr/images/c1/40/46/17/50b3-49a5-a642-b30afe704ffc.jpg",
+     "type": "image/jpeg"
+    },
+    "sd": {
+     "href": "https://panoramax.openstreetmap.fr/derivates/c1/40/46/17/50b3-49a5-a642-b30afe704ffc/sd.jpg",
+     "type": "image/jpeg"
+    },
+    "thumb": {
+     "href": "https://panoramax.openstreetmap.fr/derivates/c1/40/46/17/50b3-49a5-a642-b30afe704ffc/thumb.jpg",
+     "type": "image/jpeg"
+    }
+   },
+   "providers": [
+    {
+     "id": "356a8191-b705-442d-a7c2-bf54e382048c",
+     "name": "tykayn",
+     "roles": [
+      "producer"
+     ]
+    }
+   ],
+   "collection": "4303bbcc-ced8-4e4f-87a3-e51cd2df2eea",
+   "properties": {
+    "license": "CC-BY-SA-4.0",
+    "datetime": "2023-12-28T16:36:14+00:00",
+    "view:azimuth": 52,
+    "geovisio:producer": "tykayn",
+    "pers:interior_orientation": {
+     "camera_model": "FUSION",
+     "focal_length": 3.0,
+     "field_of_view": 360,
+     "camera_manufacturer": "GoPro"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "fecf21ac-48f1-417b-988e-acfec10a0422",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.3525145,
+     50.8466512
+    ]
+   },
+   "assets": {
+    "hd": {
+     "href": "https://images.panoramax.osm.be/permanent/fe/cf/21/ac/48f1-417b-988e-acfec10a0422.jpg",
+     "type": "image/jpeg"
+    },
+    "sd": {
+     "href": "https://images.panoramax.osm.be/derivatives/fe/cf/21/ac/48f1-417b-988e-acfec10a0422/sd.jpg",
+     "type": "image/jpeg"
+    },
+    "thumb": {
+     "href": "https://images.panoramax.osm.be/derivatives/fe/cf/21/ac/48f1-417b-988e-acfec10a0422/thumb.jpg",
+     "type": "image/jpeg"
+    }
+   },
+   "providers": [
+    {
+     "id": "f8df2d87-66ba-40c5-895f-d6efa431a1c0",
+     "name": "RaphaelPasloin",
+     "roles": [
+      "producer"
+     ]
+    }
+   ],
+   "collection": "a9f2513e-b396-42db-a1e1-997c442c9936",
+   "properties": {
+    "license": "CC-BY-SA-4.0",
+    "datetime": "2024-03-23T07:23:18+00:00",
+    "view:azimuth": 105,
+    "geovisio:producer": "RaphaelPasloin",
+    "pers:interior_orientation": {
+     "camera_model": "Max",
+     "focal_length": 3.0,
+     "field_of_view": 360,
+     "camera_manufacturer": "GoPro"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "405c5e4f-769b-439e-8199-0954c256a3ef",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     4.352575,
+     50.846741667
+    ]
+   },
+   "assets": {
+    "hd": {
+     "href": "https://panoramax.openstreetmap.fr/images/40/5c/5e/4f/769b-439e-8199-0954c256a3ef.jpg",
+     "type": "image/jpeg"
+    },
+    "sd": {
+     "href": "https://panoramax.openstreetmap.fr/derivates/40/5c/5e/4f/769b-439e-8199-0954c256a3ef/sd.jpg",
+     "type": "image/jpeg"
+    },
+    "thumb": {
+     "href": "https://panoramax.openstreetmap.fr/derivates/40/5c/5e/4f/769b-439e-8199-0954c256a3ef/thumb.jpg",
+     "type": "image/jpeg"
+    }
+   },
+   "providers": [
+    {
+     "id": "1b59c477-9035-4c46-9d4f-5615ca03cce9",
+     "name": "cquest",
+     "roles": [
+      "producer"
+     ]
+    }
+   ],
+   "collection": "31bd52d4-a307-4fd6-8b94-eb017e1637b1",
+   "properties": {
+    "license": "CC-BY-SA-4.0",
+    "datetime": "2024-02-01T18:33:20.152000+00:00",
+    "view:azimuth": 244,
+    "geovisio:producer": "cquest",
+    "pers:interior_orientation": {
+     "camera_model": "iPhone 12 Pro",
+     "focal_length": 1.54,
+     "camera_manufacturer": "Apple"
+    }
+   }
+  }
+ ],
+ "links": []
+}

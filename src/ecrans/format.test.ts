@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formaterAllure, formaterDistance, formaterDuree } from './format';
+import { formaterAllure, formaterDistance, formaterDuree, formaterKm, libelleResultat } from './format';
 
 describe('formats', () => {
   it('durée', () => {
@@ -25,5 +25,25 @@ describe('formats', () => {
     expect(formaterAllure(5, 10)).toBe('—');
     expect(formaterAllure(10, 600)).toBe('—');
     expect(formaterAllure(1000, 359.6)).toBe('6:00 /km');
+  });
+});
+
+describe('résultats de mode', () => {
+  it('kilomètres courts', () => {
+    expect(formaterKm(2100)).toBe('2,1');
+    expect(formaterKm(12_430)).toBe('12,4');
+    expect(formaterKm(304_200)).toBe('304');
+    expect(formaterKm(-1)).toBe('0,0');
+  });
+
+  it('ligne Street View', () => {
+    expect(
+      libelleResultat({ type: 'streetview', trajet: 'Bruxelles → Paris', gainM: 2100, parcoursM: 12_400, totalM: 304_000 }),
+    ).toBe('Street View — Bruxelles → Paris : +2,1 km (12,4 / 304 km)');
+  });
+
+  it('ligne Arcade (anciens résultats sans type)', () => {
+    expect(libelleResultat({ score: 120, pieces: 4, bossVaincus: 0 })).toBe('Arcade 120 pts');
+    expect(libelleResultat(undefined)).toBe('');
   });
 });

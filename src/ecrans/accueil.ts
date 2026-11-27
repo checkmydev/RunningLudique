@@ -1,11 +1,13 @@
 import { modeParDefaut } from './mode-defaut';
+import { monterReglagesStreetView } from './reglages-streetview';
+import { stockageStreetView } from '../streetview/reglages';
 import { bluetoothDisponible, RunnSource } from '../capteurs/runn';
 import { autoParDefaut, SourceSimulee } from '../capteurs/simulee';
 import type { SourceTapis } from '../capteurs/types';
 import type { IdMode } from '../seance/types';
 import type { Base } from '../stockage/base';
 import { listerSorties } from '../stockage/sorties';
-import { formaterDistance, formaterDuree } from './format';
+import { echapper, formaterDistance, formaterDuree, libelleResultat } from './format';
 
 export async function afficherAccueil(
   racine: HTMLElement,
@@ -20,7 +22,9 @@ export async function afficherAccueil(
       <div class="modes">
         <button class="mode" data-mode="libre" data-testid="mode-libre">Course libre</button>
         <button class="mode" data-mode="arcade" data-testid="mode-arcade">Arcade<br /><small>couloirs, sauts, tirs, boss</small></button>
+        <button class="mode" data-mode="streetview" data-testid="mode-streetview">Street View<br /><small>courir dans les vraies rues</small></button>
       </div>
+      <div id="sv-reglages-hote" hidden></div>
       <div class="boutons">
         <button class="principal" id="runn" data-testid="demarrer-runn" ${bt ? '' : 'disabled'}>Connecter le Runn et courir</button>
         <button id="simule" data-testid="demarrer-simule">Mode simulé</button>
@@ -32,7 +36,7 @@ export async function afficherAccueil(
       <ul data-testid="historique">${sorties
         .map(
           (s) =>
-            `<li>${new Date(s.date).toLocaleDateString('fr-BE')} — ${formaterDistance(s.distanceM)} en ${formaterDuree(s.dureeS)}${s.resultat ? ` — Arcade ${s.resultat.score} pts` : ''}</li>`,
+            `<li>${new Date(s.date).toLocaleDateString('fr-BE')} — ${formaterDistance(s.distanceM)} en ${formaterDuree(s.dureeS)}${s.resultat ? ` — ${echapper(libelleResultat(s.resultat))}` : ''}</li>`,
         )
         .join('')}</ul>
       <p class="credits">Modèles 3D : Quaternius (CC0)</p>
@@ -47,7 +51,12 @@ export async function afficherAccueil(
   }
   let modeChoisi: IdMode = modeParDefaut(stocke, navigator.userAgent);
   const boutonsMode = racine.querySelectorAll<HTMLButtonElement>('.mode');
-  const marquerMode = () => boutonsMode.forEach((b) => b.classList.toggle('actif', b.dataset.mode === modeChoisi));
+  const hoteSV = racine.querySelector<HTMLElement>('#sv-reglages-hote')!;
+  const reglagesSV = monterReglagesStreetView(hoteSV, stockageStreetView());
+  const marquerMode = () => {
+    boutonsMode.forEach((b) => b.classList.toggle('actif', b.dataset.mode === modeChoisi));
+    hoteSV.hidden = modeChoisi !== 'streetview';
+  };
   marquerMode();
   boutonsMode.forEach((b) => {
     b.onclick = () => {
@@ -62,9 +71,19 @@ export async function afficherAccueil(
   });
 
   const erreur = racine.querySelector<HTMLElement>('#erreur')!;
+  /** Le mode choisi peut-il démarrer ? Sinon, explique ce qui manque. */
+  const pret = (): boolean => {
+    const manque = modeChoisi === 'streetview' ? reglagesSV.verifier() : null;
+    if (manque) {
+      erreur.hidden = false;
+      erreur.textContent = manque;
+    }
+    return !manque;
+  };
   const boutonRunn = racine.querySelector<HTMLButtonElement>('#runn')!;
   const texteRunn = boutonRunn.textContent;
   boutonRunn.onclick = async () => {
+    if (!pret()) return;
     boutonRunn.disabled = true;
     boutonRunn.textContent = 'Connexion…';
     try {
@@ -79,6 +98,7 @@ export async function afficherAccueil(
     }
   };
   racine.querySelector<HTMLButtonElement>('#simule')!.onclick = async () => {
+    if (!pret()) return;
     const source = new SourceSimulee();
     if (autoParDefaut(bt, navigator.userAgent)) source.activerAuto(true);
     await source.demarrer();

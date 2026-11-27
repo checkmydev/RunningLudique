@@ -1,3 +1,5 @@
+import { estResultatStreetView, type ResultatMode } from '../seance/types';
+
 const deuxChiffres = (n: number) => n.toString().padStart(2, '0');
 
 export function formaterDuree(secondes: number): string {
@@ -19,4 +21,24 @@ export function formaterAllure(distanceM: number, dureeS: number): string {
   const secParKm = Math.round(dureeS / (distanceM / 1000));
   if (secParKm > 30 * 60) return '—';
   return `${Math.floor(secParKm / 60)}:${deuxChiffres(secParKm % 60)} /km`;
+}
+
+/** Kilomètres courts : une décimale sous 100 km, entiers au-delà (« 12,4 », « 304 »). */
+export function formaterKm(metres: number): string {
+  const km = Number.isFinite(metres) ? Math.max(0, metres) / 1000 : 0;
+  return km < 99.95 ? km.toFixed(1).replace('.', ',') : Math.round(km).toString();
+}
+
+/** Ligne de résultat du mode, pour l'historique et l'écran de fin. */
+export function libelleResultat(r: ResultatMode | undefined): string {
+  if (!r) return '';
+  if (estResultatStreetView(r)) {
+    return `Street View — ${r.trajet} : +${formaterKm(r.gainM)} km (${formaterKm(r.parcoursM)} / ${formaterKm(r.totalM)} km)`;
+  }
+  return `Arcade ${r.score} pts`;
+}
+
+/** Texte saisi par l'utilisateur (noms de lieux) inséré dans du HTML. */
+export function echapper(t: string): string {
+  return t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }

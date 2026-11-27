@@ -1,0 +1,36 @@
+{
+  "data": [
+    {
+      "id": "1001",
+      "thumb_2048_url": "https://scontent.example/m1001_2048.jpg",
+      "thumb_1024_url": "https://scontent.example/m1001_1024.jpg",
+      "computed_compass_angle": 228.4,
+      "compass_angle": 231,
+      "geometry": { "type": "Point", "coordinates": [4.35262, 50.84668] },
+      "captured_at": 1690000000000,
+      "is_pano": false
+    },
+    {
+      "id": "1002",
+      "thumb_1024_url": "https://scontent.example/m1002_1024.jpg",
+      "compass_angle": 45,
+      "geometry": { "type": "Point", "coordinates": [4.3525, 50.8467] },
+      "captured_at": 1690000001000,
+      "is_pano": false
+    },
+    {
+      "id": "1003",
+      "thumb_2048_url": "https://scontent.example/m1003_2048.jpg",
+      "computed_compass_angle": 10,
+      "geometry": { "type": "Point", "coordinates": [4.35255, 50.84672] },
+      "captured_at": 1690000002000,
+      "is_pano": true
+    },
+    {
+      "id": "1004",
+      "computed_compass_angle": 230,
+      "geometry": { "type": "Point", "coordinates": [4.3525, 50.8467] },
+      "is_pano": false
+    }
+  ]
+}

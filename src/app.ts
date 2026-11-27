@@ -4,11 +4,17 @@ import { afficherFin } from './ecrans/fin';
 import type { Base } from './stockage/base';
 import { ModeArcade } from './modes/arcade';
 import { ModeLibre } from './modes/libre';
+import { ModeStreetView } from './modes/streetview';
 import type { ModeJeu } from './modes/types';
 import type { IdMode } from './seance/types';
 import { enregistrerSortie } from './stockage/sorties';
+import { stockageStreetView } from './streetview/reglages';
 
-const creerMode = (id: IdMode): ModeJeu => (id === 'arcade' ? new ModeArcade() : new ModeLibre());
+const creerMode = (id: IdMode): ModeJeu => {
+  if (id === 'arcade') return new ModeArcade();
+  if (id === 'streetview') return new ModeStreetView(stockageStreetView());
+  return new ModeLibre();
+};
 
 export function lancerApp(racine: HTMLElement, db: Base): void {
   const accueil = (): void => {

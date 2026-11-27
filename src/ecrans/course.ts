@@ -50,8 +50,9 @@ export async function afficherCourse(
     </div>`;
   const el = <T extends HTMLElement = HTMLElement>(id: string) => racine.querySelector<T>(`#${id}`)!;
 
-  // Moteur 3D unique de l'appli (null sans WebGL) : son canvas prend la place réservée.
-  const moteur = obtenirMoteur();
+  // Moteur 3D unique de l'appli (null sans WebGL, ou pour un mode 2D) : son canvas prend la place réservée.
+  // Sans moteur, ni monde 3D ni boutons VR/Passthrough.
+  const moteur = mode.sans3D ? null : obtenirMoteur();
   if (moteur) el('scene').replaceWith(moteur.domElement);
   const manettes = moteur ? new ManettesXR(() => moteur.xr.getSession()) : null;
   let sessionXR: SessionXR | null = null;
