@@ -3,23 +3,12 @@ import { Coureur } from './coureur';
 import { Decor } from './decor';
 import { PARTAGE, type Modeles } from './modeles';
 
-/** Vrai si le navigateur sait créer un contexte WebGL (le contexte d'essai est aussitôt rendu). */
-export function webglDisponible(): boolean {
-  try {
-    const gl = document.createElement('canvas').getContext('webgl2') ?? document.createElement('canvas').getContext('webgl');
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    return gl !== null;
-  } catch {
-    return false;
-  }
-}
-
 const FOV_BASE = 60;
 const FOV_MAX = 85;
 const FOV_HORIZONTAL_MIN = 60;
 
+/** La scène d'une course. Le moteur de rendu (unique, voir `rendu.ts`) lui est prêté : elle ne le détruit pas. */
 export class Monde {
-  private readonly rendu: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(60, 1, 0.1, 200);
   private readonly coureur: Coureur;
@@ -27,13 +16,11 @@ export class Monde {
 
   /** `modeles` : modèles 3D préchargés, ou null pour les formes simples. */
   constructor(
-    private readonly canvas: HTMLCanvasElement,
+    private readonly rendu: THREE.WebGLRenderer,
     readonly modeles: Modeles | null = null,
   ) {
     this.coureur = new Coureur(modeles);
     this.decor = new Decor(Math.random, modeles);
-    this.rendu = new THREE.WebGLRenderer({ canvas, antialias: true });
-    this.rendu.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.scene.background = new THREE.Color(0x9fd8ff);
     this.scene.fog = new THREE.Fog(0x9fd8ff, 30, 90);
     this.placerCamera(0);
@@ -45,9 +32,9 @@ export class Monde {
   }
 
   redimensionner(): void {
-    const l = this.canvas.clientWidth;
-    const h = this.canvas.clientHeight;
-    if (l === 0 || h === 0) return;
+    const l = this.rendu.domElement.clientWidth;
+    const h = this.rendu.domElement.clientHeight;
+    if (l === 0 || h === 0 || this.rendu.xr.isPresenting) return; // en XR, la taille est celle du casque
     this.rendu.setSize(l, h, false);
     this.camera.aspect = l / h;
     // FOV vertical de base 60° ; en portrait on élargit pour que les 3 couloirs tiennent en largeur.
@@ -90,11 +77,7 @@ export class Monde {
     this.rendu.render(this.scene, this.camera);
   }
 
-  /**
-   * Un rendu par course (repris dans le plan Quest/WebXR, qui gardera un seul WebGLRenderer pour toute l'appli).
-   * En attendant, les géométries et matériaux partagés des modèles gardent un écouteur « dispose » vers chaque
-   * rendu passé : ces rendus restent référencés, même après forceContextLoss.
-   */
+  /** Libère les objets propres à cette course ; le moteur et les modèles partagés restent pour la suivante. */
   detruire(): void {
     this.coureur.detruire();
     this.scene.traverse((o) => {
@@ -105,7 +88,7 @@ export class Monde {
       const materiaux: THREE.Material[] = Array.isArray(o.material) ? o.material : [o.material];
       materiaux.forEach((m) => m.dispose());
     });
-    this.rendu.dispose();
-    this.rendu.forceContextLoss();
+    this.scene.clear();
+    this.rendu.renderLists.dispose(); // les listes de rendu ne doivent plus retenir les objets de cette scène
   }
 }

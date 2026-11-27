@@ -1,7 +1,8 @@
 import { SourceSimulee } from '../capteurs/simulee';
 import type { SourceTapis } from '../capteurs/types';
 import { chargerModeles, type Modeles } from '../monde/modeles';
-import { Monde, webglDisponible } from '../monde/monde';
+import { Monde } from '../monde/monde';
+import { obtenirMoteur } from '../monde/rendu';
 import type { ModeJeu } from '../modes/types';
 import { Seance } from '../seance/seance';
 import type { EtatSeance, Sortie } from '../seance/types';
@@ -30,7 +31,7 @@ export async function afficherCourse(
 ): Promise<void> {
   racine.innerHTML = `
     <div class="course">
-      <canvas id="scene"></canvas>
+      <div id="scene"></div>
       <div class="hud">
         <div class="grand"><span id="vitesse" data-testid="vitesse">0.0</span> <small>km/h</small></div>
         <div id="distance" data-testid="distance">0 m</div>
@@ -44,6 +45,10 @@ export async function afficherCourse(
       </div>
     </div>`;
   const el = <T extends HTMLElement = HTMLElement>(id: string) => racine.querySelector<T>(`#${id}`)!;
+
+  // Moteur 3D unique de l'appli (null sans WebGL) : son canvas prend la place réservée.
+  const moteur = obtenirMoteur();
+  if (moteur) el('scene').replaceWith(moteur.domElement);
 
   let monde: Monde | null = null;
   let monte = false; // le mode de jeu est installé (après le chargement des modèles)
@@ -177,6 +182,7 @@ export async function afficherCourse(
     nettoyages.forEach((f) => f());
     mode.detruire();
     monde?.detruire();
+    moteur?.domElement.remove(); // le moteur unique resservira à la prochaine course
     const sortie = seance.terminer(new Date(), mode.id);
     const resultat = mode.resultat();
     if (resultat) sortie.resultat = resultat;
@@ -185,9 +191,8 @@ export async function afficherCourse(
 
   // Modèles 3D : seulement si WebGL est là, et sans faire attendre plus de quelques secondes
   // (au-delà, cette course garde les formes simples ; le chargement continue pour la suivante).
-  const avecWebgl = webglDisponible();
   let modeles: Modeles | null = null;
-  if (avecWebgl) {
+  if (moteur) {
     const chargement = document.createElement('div');
     chargement.className = 'chargement';
     chargement.dataset.testid = 'chargement';
@@ -198,9 +203,9 @@ export async function afficherCourse(
   }
   if (!actif) return; // terminée pendant le chargement
 
-  if (avecWebgl) {
+  if (moteur) {
     try {
-      monde = new Monde(el<HTMLCanvasElement>('scene'), modeles);
+      monde = new Monde(moteur, modeles);
     } catch {
       monde = null; // WebGL refusé : la séance continue sans 3D
     }
