@@ -13,7 +13,7 @@
 **Choix de règles (design §4.4, précisés ici) :**
 - Couloirs −1/0/+1, 1,5 m de large. Gauche/droite = un couloir par appui.
 - Un objet tous les 9 à 16 m (graine aléatoire) : 35 % rangée de 5 pièces, 20 % rocher, 20 % barrière, 13 % caisse, 12 % créature.
-- Rocher, caisse, créature dans son couloir = touché. Barrière dans son couloir = touché sauf en plein saut (0,8 s). Obstacle franchi sans être touché (ou dans un autre couloir) = esquive.
+- Obstacle dans son couloir = touché, sauf en plein saut (1 s) : le saut passe au-dessus des rochers, barrières et caisses, mais pas des créatures (à éviter ou à abattre). Obstacle franchi sans être touché (ou dans un autre couloir) = esquive. (Révisé le 27/11 après le premier essai : le saut ne franchissait que les barrières.)
 - Tir (recharge 0,4 s) : détruit la caisse/créature la plus proche dans son couloir à 30 m maximum. Caisse = +5 pièces.
 - Esquive / destruction = combo +1, +10 × multiplicateur. Multiplicateur = 1 + combo/5 (entier), maximum 5. Pièce = +1 pièce, +1 × multiplicateur.
 - Touché : −10 pièces (pas en dessous de 0), combo à 0, 1 s d'invulnérabilité (trébuche).

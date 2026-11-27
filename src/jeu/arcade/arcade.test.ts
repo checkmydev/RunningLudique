@@ -63,6 +63,18 @@ describe('Arcade', () => {
     expect(avancer(sansSaut, 10, 10.8).evenements.some((e) => e.type === 'touche')).toBe(true);
   });
 
+  it('saute aussi les rochers et les caisses, mais pas les créatures', () => {
+    for (const type of ['rocher', 'caisse'] as const) {
+      const a = sansGeneration();
+      a.ajouter(type, 0, 2.5);
+      const { evenements } = avancer(a, 12, 10.8, ['sauter']);
+      expect(evenements.some((e) => e.type === 'touche')).toBe(false);
+    }
+    const a = sansGeneration();
+    a.ajouter('creature', 0, 2.5);
+    expect(avancer(a, 12, 10.8, ['sauter']).evenements.some((e) => e.type === 'touche')).toBe(true);
+  });
+
   it('reste invulnérable une seconde après un choc', () => {
     const a = sansGeneration();
     a.ajouter('rocher', 0, 2);

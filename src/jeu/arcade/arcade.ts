@@ -3,7 +3,7 @@ import { creerAlea } from '../alea';
 import type { Couloir, EtatArcade, ResultatArcade, TypeObjet } from './types';
 
 export const REGLES = {
-  dureeSautS: 0.8,
+  dureeSautS: 1,
   dureeTrebucheS: 1,
   perteParTouche: 10,
   rechargeTirS: 0.4,
@@ -144,7 +144,8 @@ export class Arcade {
         }
         continue;
       }
-      if (!memeCouloir || (o.type === 'barriere' && e.sautRestantS > 0)) {
+      // En plein saut, on passe au-dessus de tout sauf des créatures (à éviter ou à abattre).
+      if (!memeCouloir || (o.type !== 'creature' && e.sautRestantS > 0)) {
         this.reussir();
         continue;
       }

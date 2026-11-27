@@ -13,7 +13,7 @@ const MESSAGES: Partial<Record<Evenement['type'], string>> = {
   'boss-parti': 'Le boss s’est enfui…',
 };
 const DUREE_MESSAGE_S = 1.5;
-const HAUTEUR_SAUT = 1.2;
+const HAUTEUR_SAUT = 1.8;
 
 interface ElementsHud {
   score: HTMLElement;
