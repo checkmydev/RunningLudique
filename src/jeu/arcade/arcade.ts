@@ -144,8 +144,8 @@ export class Arcade {
         }
         continue;
       }
-      // En plein saut, on passe au-dessus de tout sauf des créatures (à éviter ou à abattre).
-      if (!memeCouloir || (o.type !== 'creature' && e.sautRestantS > 0)) {
+      // En plein saut, on passe au-dessus de tout (révisé le 28/11 : les créatures aussi).
+      if (!memeCouloir || e.sautRestantS > 0) {
         this.reussir();
         continue;
       }
