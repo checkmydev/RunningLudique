@@ -1,5 +1,6 @@
 import { SourceSimulee } from '../capteurs/simulee';
 import type { SourceTapis } from '../capteurs/types';
+import { ManettesXR } from '../commandes/xr';
 import { chargerModeles, type Modeles } from '../monde/modeles';
 import { Monde } from '../monde/monde';
 import { obtenirMoteur } from '../monde/rendu';
@@ -49,6 +50,7 @@ export async function afficherCourse(
   // Moteur 3D unique de l'appli (null sans WebGL) : son canvas prend la place réservée.
   const moteur = obtenirMoteur();
   if (moteur) el('scene').replaceWith(moteur.domElement);
+  const manettes = moteur ? new ManettesXR(() => moteur.xr.getSession()) : null;
 
   let monde: Monde | null = null;
   let monte = false; // le mode de jeu est installé (après le chargement des modèles)
@@ -58,6 +60,9 @@ export async function afficherCourse(
   let sourceActive = source;
   let actif = true;
   const nettoyages: Array<() => void> = [];
+
+  /** Réglages de la vitesse simulée, aussi pilotés par les manettes XR (null avec un vrai tapis). */
+  let reglagesSimules: { decaler(kmh: number): void; basculerAuto(): void } | null = null;
 
   const afficherCommandesSimulees = (sim: SourceSimulee) => {
     el('commandes-simulees').innerHTML =
@@ -72,10 +77,13 @@ export async function afficherCourse(
     };
     el('moins').onclick = () => regler(sim.vitesseKmh - 0.5);
     el('plus').onclick = () => regler(sim.vitesseKmh + 0.5);
-    boutonAuto.onclick = () => {
+    const basculerAuto = () => {
       sim.activerAuto(!sim.estAuto);
       majAuto();
     };
+    boutonAuto.onclick = basculerAuto;
+    majAuto(); // Auto peut être déjà actif (casque, navigateur sans Bluetooth)
+    reglagesSimules = { decaler: (kmh) => regler(sim.vitesseKmh + kmh), basculerAuto };
     const clavier = (ev: KeyboardEvent) => {
       if (ev.key === 'ArrowUp') regler(sim.vitesseKmh + 0.5);
       if (ev.key === 'ArrowDown') regler(sim.vitesseKmh - 0.5);
@@ -138,6 +146,7 @@ export async function afficherCourse(
 
   function brancher(src: SourceTapis): void {
     sourceActive = src;
+    reglagesSimules = null;
     src.surMesure((m) => {
       if (sourceActive === src) etat = seance.recevoir(m);
     });
@@ -159,6 +168,11 @@ export async function afficherCourse(
     if (!actif) return;
     const dt = Math.min(0.1, (maintenant - precedent) / 1000);
     precedent = maintenant;
+    const xr = manettes?.sonder();
+    if (xr && reglagesSimules) {
+      if (xr.vitesseDelta !== 0) reglagesSimules.decaler(xr.vitesseDelta);
+      if (xr.basculerAuto) reglagesSimules.basculerAuto();
+    }
     if (monte) {
       monde?.mettreAJour(etat.enPause ? 0 : etat.vitesseKmh, dt);
       mode.image(dt, etat);
@@ -213,7 +227,7 @@ export async function afficherCourse(
       monde = null; // WebGL refusé : la séance continue sans 3D
     }
   }
-  mode.monter(racine.querySelector<HTMLElement>('.course')!, monde);
+  mode.monter(racine.querySelector<HTMLElement>('.course')!, monde, manettes);
   monte = true;
 
   const surRedim = () => monde?.redimensionner();

@@ -10,8 +10,8 @@ const BOUTONS: ReadonlyArray<readonly [number, Action]> = [
   [2, 'tirer'],
   [5, 'tirer'],
 ];
-const SEUIL_STICK = 0.6;
-const SEUIL_RELACHE = 0.3;
+export const SEUIL_STICK = 0.6;
+export const SEUIL_RELACHE = 0.3;
 /** Boutons fiables sur une manette sans disposition standard. */
 const BOUTONS_NON_STANDARD = new Set([0, 1]);
 

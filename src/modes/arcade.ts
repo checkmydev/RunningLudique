@@ -1,4 +1,5 @@
 import { Commandes } from '../commandes/commandes';
+import type { ManettesXR } from '../commandes/xr';
 import { Arcade, REGLES } from '../jeu/arcade/arcade';
 import type { EtatArcade, Evenement, ResultatArcade } from '../jeu/arcade/types';
 import { LARGEUR_COULOIR, VueArcade } from '../monde/arcade3d';
@@ -35,9 +36,12 @@ export class ModeArcade implements ModeJeu {
   private el: ElementsHud | null = null;
   private course: HTMLElement | null = null;
   private couloirAffiche: number | null = null;
+  private manettes: ManettesXR | null = null;
 
-  monter(ecran: HTMLElement, monde: Monde | null): void {
+  monter(ecran: HTMLElement, monde: Monde | null, manettes: ManettesXR | null = null): void {
     this.monde = monde;
+    this.manettes = manettes;
+    if (manettes) this.commandes.brancherSource(manettes);
     if (monde) {
       this.vue = new VueArcade(monde.modeles);
       monde.ajouter(this.vue.groupe);
@@ -86,6 +90,7 @@ export class ModeArcade implements ModeJeu {
     this.monde?.positionnerCoureur(this.x, y, phaseSaut);
     for (const ev of e.evenements) {
       if (ev.type === 'touche' || ev.type === 'tir') this.monde?.signalerCoureur(ev.type);
+      if (ev.type === 'touche') this.manettes?.vibrer();
     }
     this.vue?.synchroniser(e, dt);
 

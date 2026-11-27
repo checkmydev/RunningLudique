@@ -9,9 +9,15 @@ const TOUCHES: Record<string, Action> = {
   Enter: 'tirer',
 };
 
-/** Regroupe clavier, boutons à l'écran et manette Bluetooth en une file d'actions. */
+/** Autre source d'actions (manettes du casque XR). */
+export interface SourceActions {
+  prendre(): Action[];
+}
+
+/** Regroupe clavier, boutons à l'écran, manette Bluetooth et manettes XR en une file d'actions. */
 export class Commandes {
   private file: Action[] = [];
+  private readonly sources: SourceActions[] = [];
   private readonly lecteur = new LecteurManette();
   private readonly nettoyages: Array<() => void> = [];
 
@@ -50,9 +56,15 @@ export class Commandes {
     this.nettoyages.push(() => bouton.removeEventListener('pointerdown', surAppui));
   }
 
+  brancherSource(source: SourceActions): void {
+    this.sources.push(source);
+  }
+
   /** Renvoie puis vide les actions en attente. */
   prendre(): Action[] {
-    const pads = Array.from(navigator.getGamepads?.() ?? []);
+    for (const s of this.sources) this.file.push(...s.prendre());
+    // Les manettes du casque (xr-standard) passent par leur propre source, jamais deux fois.
+    const pads = Array.from(navigator.getGamepads?.() ?? []).filter((p) => (p?.mapping as string) !== 'xr-standard');
     const manette = pads.find((p) => p?.mapping === 'standard') ?? pads.find((p) => p);
     if (manette) {
       this.file.push(
