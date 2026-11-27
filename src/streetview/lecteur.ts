@@ -52,6 +52,8 @@ export interface OptionsLecteur<T> {
 
 const ERREURS_IMAGE_MAX = 5;
 const ERREURS_RESEAU_MAX = 3;
+/** Nouvelles tentatives d'un pas en échec avant de l'abandonner (traité comme « rien ici »). */
+export const RELANCES_MAX = 2;
 
 /**
  * Fait avancer les vues avec la distance : cherche les pas à venir (quelques recherches en parallèle,
@@ -63,6 +65,8 @@ export class LecteurVues<T> {
   private readonly resultats = new Map<number, VueRue | null>();
   /** Pas dont la recherche a échoué (réseau), relancés en priorité. */
   private readonly aRelancer = new Set<number>();
+  /** Échecs par pas, pour ne pas bloquer la file sur un pas qui échoue toujours. */
+  private readonly echecs = new Map<number, number>();
   /** Prochain pas à lancer / à appliquer. */
   private prochainPas: number;
   private pasAAppliquer: number;
@@ -93,6 +97,7 @@ export class LecteurVues<T> {
     if (this.pasAAppliquer < pasCourant) {
       for (const k of this.resultats.keys()) if (k < pasCourant) this.resultats.delete(k);
       for (const k of this.aRelancer) if (k < pasCourant) this.aRelancer.delete(k);
+      for (const k of this.echecs.keys()) if (k < pasCourant) this.echecs.delete(k);
       this.pasAAppliquer = pasCourant;
       this.prochainPas = Math.max(this.prochainPas, pasCourant);
       this.appliquer();
@@ -157,8 +162,15 @@ export class LecteurVues<T> {
           this.enVol--;
           if (this.arrete) return;
           if (pas >= this.pasAAppliquer) {
-            if (r === 'erreur') this.aRelancer.add(pas); // à refaire : un trou réseau n'efface pas les images
-            else this.resultats.set(pas, r);
+            if (r === 'erreur') {
+              const n = (this.echecs.get(pas) ?? 0) + 1;
+              this.echecs.set(pas, n);
+              // à refaire (un trou réseau n'efface pas les images), mais pas indéfiniment
+              if (n > RELANCES_MAX) this.resultats.set(pas, null);
+              else this.aRelancer.add(pas);
+            } else {
+              this.resultats.set(pas, r);
+            }
           }
           this.appliquer();
           if (this.erreursReseau >= ERREURS_RESEAU_MAX && !this.enPause) {
@@ -180,6 +192,7 @@ export class LecteurVues<T> {
       const pas = this.pasAAppliquer++;
       const r = this.resultats.get(pas)!;
       this.resultats.delete(pas);
+      this.echecs.delete(pas);
       this.chercheJusqua = Math.max(this.chercheJusqua, pas * this.o.pasM);
       if (retenirVue(r, this.idPrecedent)) this.retenir(pas * this.o.pasM, r!);
     }

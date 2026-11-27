@@ -146,18 +146,56 @@ describe('LecteurVues', () => {
 
   it('réseau coupé : état « réseau » puis reprise', async () => {
     let enPanne = true;
-    const { l } = lecteur(async (n) => {
-      if (enPanne) throw new TypeError('Failed to fetch');
-      return vue(`P${n}`);
-    });
+    // la pause de 3 s ne s'écoule pas tant que le réseau est coupé (temps réel simulé)
+    let finPause: () => void = () => undefined;
+    const { l } = lecteur(
+      async (n) => {
+        if (enPanne) throw new TypeError('Failed to fetch');
+        return vue(`P${n}`);
+      },
+      { attendre: () => new Promise<void>((ok) => (finPause = ok)) },
+    );
     l.avancer(0);
     await stabiliser();
     expect(l.etat).toBe('reseau');
     enPanne = false;
+    finPause();
     l.avancer(40);
     await stabiliser();
     expect(l.etat).toBe('ok');
     expect(l.imageA(45)).not.toBeNull();
+  });
+
+  it('abandonne un pas qui échoue toujours après 2 nouvelles tentatives, et continue', async () => {
+    const essaisPas10: number[] = [];
+    const { l, charges } = lecteur(
+      async (_n, p) => {
+        const d = Math.round(TRAJET.cumuls[1] * (p.lon / 0.009));
+        if (d === 10) {
+          essaisPas10.push(d);
+          throw new Error('500');
+        }
+        return vue(`V${d}`);
+      },
+      { avanceImages: 3, enVolMax: 1 },
+    );
+    l.avancer(0);
+    await stabiliser();
+    expect(essaisPas10).toHaveLength(3); // 1 essai + 2 nouvelles tentatives
+    expect(charges).toEqual(['u-V0', 'u-V20', 'u-V30', 'u-V40']);
+    expect(l.imageA(15)?.vue.id).toBe('V0');
+  });
+
+  it('un tronçon qui échoue toujours finit en « pas d’image »', async () => {
+    const { l } = lecteur(async (n) => {
+      if (n === 0) return vue('A');
+      throw new Error('500');
+    }, { enVolMax: 1 });
+    l.avancer(0);
+    await stabiliser();
+    l.avancer(200);
+    await stabiliser();
+    expect(l.sansImage(200, 150)).toBe(true);
   });
 
   it('reprend au milieu du trajet sans chercher le début', async () => {
