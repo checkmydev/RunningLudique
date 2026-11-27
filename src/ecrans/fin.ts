@@ -1,0 +1,16 @@
+import type { Sortie } from '../seance/types';
+import { formaterAllure, formaterDistance, formaterDuree } from './format';
+
+export function afficherFin(racine: HTMLElement, sortie: Sortie, surRetour: () => void): void {
+  racine.innerHTML = `
+    <main class="fin">
+      <h1>Bien couru !</h1>
+      <dl>
+        <dt>Distance</dt><dd data-testid="resume-distance">${formaterDistance(sortie.distanceM)}</dd>
+        <dt>Durée</dt><dd>${formaterDuree(sortie.dureeS)}</dd>
+        <dt>Allure moyenne</dt><dd>${formaterAllure(sortie.distanceM, sortie.dureeS)}</dd>
+      </dl>
+      <button class="principal" id="retour" data-testid="retour">Retour</button>
+    </main>`;
+  racine.querySelector<HTMLButtonElement>('#retour')!.onclick = surRetour;
+}
