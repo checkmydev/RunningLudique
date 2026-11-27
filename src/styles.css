@@ -97,6 +97,8 @@ button.actif { border-color: #ffd166; background: rgba(255, 209, 102, 0.25); }
 .sv-note:empty { display: none; }
 .sv-conseil { color: #ffd166; opacity: 1; }
 .sv-sources { margin: 0; line-height: 1.6; }
+.sv-lieux { margin: 0; font-size: 0.95rem; line-height: 1.5; opacity: 0.85; overflow-wrap: anywhere; }
+.sv-lieux[hidden] { display: none; }
 .sv-aide .sv-ligne { margin: 0.6rem 0; }
 .sv-aide { font-size: 0.95rem; line-height: 1.5; }
 .sv-aide summary { cursor: pointer; font-weight: 700; }

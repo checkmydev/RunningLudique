@@ -22,6 +22,7 @@ import {
   lireProgression,
   PAS_POSSIBLES,
   recommencerTrajet,
+  trajetTermine,
   type PasM,
   type Stockage,
 } from '../streetview/reglages';
@@ -91,6 +92,10 @@ export function monterReglagesStreetView(
         <input id="sv-arrivee" data-testid="sv-arrivee" placeholder="Arrivée (ex. Dinant)" value="${echapper(perso.arrivee)}" />
         <button id="sv-calculer" data-testid="sv-calculer">Calculer le trajet</button>
       </div>
+      <ul class="sv-lieux" id="sv-lieux" data-testid="sv-lieux" hidden>
+        <li>Départ : <span id="sv-lieu-depart"></span></li>
+        <li>Arrivée : <span id="sv-lieu-arrivee"></span></li>
+      </ul>
       <p class="sv-note" id="sv-info-trajet" data-testid="sv-info-trajet"></p>
       <button id="sv-recommencer" data-testid="sv-recommencer">Recommencer le trajet</button>
       <label class="sv-ligne">Une image tous les
@@ -140,9 +145,21 @@ export function monterReglagesStreetView(
     const id = idTrajetChoisi(c, persoSaisi());
     const fait = lireProgression(s, id);
     const t = lireTrajetCache(s, id);
+    // lieux réellement trouvés par le géocodage (texte brut, jamais interprété comme HTML)
+    const lieux = c === 'perso' && t?.lieuDepart && t.lieuArrivee;
+    q('sv-lieux').hidden = !lieux;
+    q('sv-lieu-depart').textContent = lieux ? t.lieuDepart! : '';
+    q('sv-lieu-arrivee').textContent = lieux ? t.lieuArrivee! : '';
+    const boutonRecommencer = q<HTMLButtonElement>('sv-recommencer');
+    boutonRecommencer.classList.remove('principal');
     if (t) {
       const total = new Polyligne(t.points).longueurM;
-      info.textContent = `${nomTrajet(t)} : ${formaterKm(Math.min(fait, total))} / ${formaterKm(total)} km`;
+      if (trajetTermine(fait, total)) {
+        info.textContent = `${nomTrajet(t)} : Trajet terminé — Recommencer ?`;
+        boutonRecommencer.classList.add('principal');
+      } else {
+        info.textContent = `${nomTrajet(t)} : ${formaterKm(Math.min(fait, total))} / ${formaterKm(total)} km`;
+      }
     } else if (c === 'perso') {
       info.textContent = 'Trajet à calculer (OpenStreetMap).';
     } else {

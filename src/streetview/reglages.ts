@@ -165,6 +165,11 @@ export function ecrireProgression(s: Stockage, idTrajet: string, distanceM: numb
   s.setItem(CLES.progression, JSON.stringify(toutes));
 }
 
+/** Le trajet est-il fini ? (progression arrondie au mètre : tolérance de 1 m) */
+export function trajetTermine(faitM: number, longueurM: number): boolean {
+  return longueurM > 0 && faitM >= longueurM - 1;
+}
+
 export function recommencerTrajet(s: Stockage, idTrajet: string): void {
   ecrireProgression(s, idTrajet, 0);
 }

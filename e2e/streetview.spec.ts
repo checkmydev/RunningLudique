@@ -38,7 +38,12 @@ async function simulerReseau(page: Page) {
   });
   await page.route('https://nominatim.openstreetmap.org/**', (route) => {
     appels.nominatim++;
-    return route.fulfill({ headers: CORS, json: [] });
+    const q = new URL(route.request().url()).searchParams.get('q') ?? '';
+    const lieux: Record<string, object> = {
+      Namur: { lat: '50.4674', lon: '4.8720', display_name: 'Namur, Wallonie, <b>Belgique</b>' },
+      Dinant: { lat: '50.2606', lon: '4.9122', display_name: 'Dinant, Namur, Wallonie, Belgique' },
+    };
+    return route.fulfill({ headers: CORS, json: lieux[q] ? [lieux[q]] : [] });
   });
   await page.route('https://graph.mapillary.com/**', (route) => {
     const n = appels.mapillary++;
@@ -197,6 +202,35 @@ test('avec un jeton Mapillary : Mapillary d’abord, Panoramax quand il n’a ri
 
   await page.getByTestId('terminer').click();
   await expect(page.getByTestId('resume-streetview')).toBeVisible();
+});
+
+test('trajet perso : lieux trouvés affichés, trajet terminé proposé au recommencement', async ({ page }) => {
+  const appels = await simulerReseau(page);
+  await page.goto('/');
+  await page.getByTestId('mode-streetview').click();
+  await page.getByTestId('sv-choix').selectOption('perso');
+  await page.getByTestId('sv-depart').fill('Namur');
+  await page.getByTestId('sv-arrivee').fill('Dinant');
+  await page.getByTestId('sv-calculer').click();
+  const lieux = page.getByTestId('sv-lieux');
+  await expect(lieux).toBeVisible();
+  // nom renvoyé par Nominatim affiché tel quel (texte, jamais interprété comme du HTML)
+  await expect(lieux).toContainText('Départ : Namur, Wallonie, <b>Belgique</b>');
+  await expect(lieux).toContainText('Arrivée : Dinant, Namur, Wallonie, Belgique');
+  await expect(lieux.locator('b')).toHaveCount(0);
+  expect(appels.nominatim).toBe(2);
+  await expect(page.getByTestId('sv-info-trajet')).toContainText('Namur → Dinant : 0,0 /');
+
+  // trajet parcouru jusqu'au bout : l'accueil propose de recommencer
+  await page.evaluate(() => localStorage.setItem('running-ludique.sv.progression', JSON.stringify({ 'perso:namur|dinant': 99_999_999 })));
+  await page.reload();
+  await page.getByTestId('mode-streetview').click();
+  await expect(page.getByTestId('sv-info-trajet')).toContainText('Trajet terminé — Recommencer ?');
+  await expect(page.getByTestId('sv-recommencer')).toBeEnabled();
+  page.once('dialog', (d) => void d.accept());
+  await page.getByTestId('sv-recommencer').click();
+  await expect(page.getByTestId('sv-info-trajet')).toContainText('Namur → Dinant : 0,0 /');
+  await expect(page.getByTestId('sv-recommencer')).toBeDisabled();
 });
 
 test('moins d’animations demandé : pas de zoom, le fondu reste', async ({ page }) => {

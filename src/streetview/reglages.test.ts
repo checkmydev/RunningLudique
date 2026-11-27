@@ -19,6 +19,7 @@ import {
   lirePerso,
   lireProgression,
   recommencerTrajet,
+  trajetTermine,
   type Stockage,
 } from './reglages';
 
@@ -95,6 +96,12 @@ describe('progression', () => {
   it('ignore une progression corrompue', () => {
     expect(lireProgression(stockageMemoire({ 'running-ludique.sv.progression': 'xx' }), 'bxl-paris')).toBe(0);
     expect(lireProgression(stockageMemoire({ 'running-ludique.sv.progression': '{"bxl-paris":"12"}' }), 'bxl-paris')).toBe(0);
+  });
+
+  it('trajet terminé quand la progression atteint la longueur', () => {
+    expect(trajetTermine(304_000, 304_000.4)).toBe(true);
+    expect(trajetTermine(303_990, 304_000)).toBe(false);
+    expect(trajetTermine(0, 0)).toBe(false);
   });
 
   it('avance sur le trajet sans dépasser l’arrivée', () => {
