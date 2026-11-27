@@ -1,5 +1,6 @@
 import { formaterKm } from '../ecrans/format';
 import type { EtatSeance, ResultatStreetView } from '../seance/types';
+import { dureeFondu, facteurZoom } from '../streetview/animation';
 import { fournisseursDisponibles, Repli, type VueRue } from '../streetview/fournisseurs';
 import { Polyligne } from '../streetview/geo';
 import { nomTrajet, obtenirTrajet, type Trajet } from '../streetview/itineraire';
@@ -25,22 +26,38 @@ type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 const SEUIL_SANS_IMAGE_M = 150;
 /** Sauvegarde de la progression pendant la course (en cas de fermeture de l'onglet). */
 const SAUVEGARDE_TOUS_LES_M = 50;
-const FONDU_MS = 500;
 const DUREE_ALERTE_S = 8;
 /** Champ horizontal montré d'un panorama 360° (le reste est hors écran). */
 const CHAMP_PANO_DEG = 90;
 const CREDIT_ITINERAIRE = 'Itinéraire © OpenStreetMap';
 
-/** Charge une image dans la mémoire du navigateur uniquement (aucun stockage persistant). */
+/**
+ * Charge et décode une image dans la mémoire du navigateur uniquement (aucun stockage persistant) :
+ * prête à s'afficher sans délai au moment du fondu.
+ */
 function chargerImage(url: string): Promise<HTMLImageElement> {
   return new Promise((ok, ko) => {
     const im = new Image();
     im.decoding = 'async';
-    im.onload = () => ok(im);
+    im.onload = () => {
+      // decode() peut échouer sur une image pourtant affichable : on l'affiche quand même
+      im.decode().then(
+        () => ok(im),
+        () => ok(im),
+      );
+    };
     im.onerror = () => ko(new Error('Image refusée'));
     im.src = url;
   });
 }
+
+const moinsDAnimations = (): boolean => {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+};
 
 /**
  * Décalage horizontal (en largeurs d'écran) d'un panorama équirectangulaire pour regarder vers `cap`,
@@ -72,6 +89,11 @@ export class ModeStreetView implements ModeJeu {
   private sauveeM = 0;
   private detruit = false;
   private affichee: ImageVue<HTMLImageElement> | null = null;
+  /** Élément zoomé de la vue affichée (l'image, ou le recadrage d'un panorama). */
+  private zoome: HTMLElement | null = null;
+  private zoomCourant = 1;
+  private pasM = 10;
+  private readonly reduit = moinsDAnimations();
   private texteProgression = '';
   private texteMessage = '';
   private el: {
@@ -136,10 +158,11 @@ export class ModeStreetView implements ModeJeu {
       ),
     );
     this.repli = repli;
+    this.pasM = lirePas(this.stockage);
     this.lecteur = new LecteurVues<HTMLImageElement>(
       {
         trajet: poly,
-        pasM: lirePas(this.stockage),
+        pasM: this.pasM,
         chercher: (p, ctx) => repli.chercher(p, ctx),
         charger: chargerImage,
         differer: (vue) => vue.source === 'google',
@@ -168,7 +191,8 @@ export class ModeStreetView implements ModeJeu {
     lecteur.avancer(d);
 
     const im = lecteur.imageA(d);
-    if (im && im !== this.affichee) this.montrer(im);
+    if (im && im !== this.affichee) this.montrer(im, etat.vitesseKmh);
+    this.zoomer(d, lecteur);
 
     let msg = messageEtat(lecteur.etat);
     if (!msg && this.alerteRestanteS > 0) msg = this.alerte;
@@ -188,26 +212,63 @@ export class ModeStreetView implements ModeJeu {
     if (d - this.sauveeM >= SAUVEGARDE_TOUS_LES_M) this.sauver();
   }
 
-  /** Fondu enchaîné : la nouvelle vue apparaît par-dessus l'ancienne, retirée ensuite. */
-  private montrer(im: ImageVue<HTMLImageElement>): void {
+  /**
+   * Fondu enchaîné : la nouvelle vue (déjà chargée et décodée) apparaît par-dessus l'ancienne, qui est
+   * retirée ensuite. Durée du fondu adaptée à l'allure.
+   */
+  private montrer(im: ImageVue<HTMLImageElement>, vitesseKmh: number): void {
     const { couche } = this.el!;
     const vue: VueRue = im.vue;
-    const div = document.createElement('div');
-    div.className = vue.pano ? 'sv-image sv-pano' : 'sv-image';
-    div.dataset.testid = 'sv-image';
-    div.dataset.vue = vue.id;
-    div.dataset.source = vue.source;
-    div.setAttribute('role', 'img');
-    div.setAttribute('aria-label', vue.attribution);
-    div.style.backgroundImage = `url("${vue.url.replace(/"/g, '%22')}")`; // déjà en mémoire (préchargée)
-    if (vue.pano) div.style.backgroundPositionX = `${(decalagePano(im.cap, vue.angle) * 100).toFixed(2)}vw`;
-    const anciennes = Array.from(couche.children) as HTMLElement[];
-    anciennes.forEach((a) => delete a.dataset.testid);
-    couche.append(div);
-    requestAnimationFrame(() => div.classList.add('visible'));
-    setTimeout(() => anciennes.forEach((a) => a.remove()), FONDU_MS + 200);
+    const calque = document.createElement('div');
+    calque.className = 'sv-vue';
+    calque.dataset.testid = 'sv-image';
+    calque.dataset.vue = vue.id;
+    calque.dataset.source = vue.source;
+    calque.setAttribute('role', 'img');
+    calque.setAttribute('aria-label', vue.attribution);
+    let contenu: HTMLElement;
+    if (vue.pano) {
+      // recadrage d'un panorama 360° : fond répété horizontalement ; l'image est déjà décodée en mémoire
+      contenu = document.createElement('div');
+      contenu.className = 'sv-image sv-pano';
+      contenu.style.backgroundImage = `url("${vue.url.replace(/"/g, '%22')}")`;
+      contenu.style.backgroundPositionX = `${(decalagePano(im.cap, vue.angle) * 100).toFixed(2)}vw`;
+    } else {
+      // photo plate : on réutilise l'élément préchargé et décodé (aucune nouvelle requête)
+      contenu = im.image!;
+      contenu.className = 'sv-image';
+      (contenu as HTMLImageElement).alt = '';
+    }
+    calque.append(contenu);
+
+    const duree = dureeFondu(this.pasM, vitesseKmh);
+    calque.style.transitionDuration = `${duree}s`;
+    const anciens = Array.from(couche.children) as HTMLElement[];
+    anciens.forEach((a) => delete a.dataset.testid);
+    couche.append(calque);
+    // Force le calcul du style de départ (opacité 0) avant de passer à 1 : sinon le navigateur peut
+    // fusionner les deux états et la transition n'a pas lieu (image qui « saute »).
+    void calque.offsetWidth;
+    calque.classList.add('visible');
+    setTimeout(() => anciens.forEach((a) => a.remove()), duree * 1000 + 200);
+
+    this.zoome = contenu;
+    this.zoomCourant = 1;
+    contenu.style.transform = 'scale(1)';
     this.crediter(vue);
     this.affichee = im;
+  }
+
+  /** Zoom lent de la vue affichée selon la distance parcourue depuis son début (impression d'avancer). */
+  private zoomer(d: number, lecteur: LecteurVues<HTMLImageElement>): void {
+    const im = this.affichee;
+    if (!im || !this.zoome) return;
+    const suivante = lecteur.vueSuivanteApres(im.d);
+    const longueur = Math.max(this.pasM, (suivante ?? im.d + this.pasM) - im.d);
+    const z = facteurZoom(d - im.d, longueur, this.reduit);
+    if (Math.abs(z - this.zoomCourant) < 0.0005) return;
+    this.zoomCourant = z;
+    this.zoome.style.transform = `scale(${z.toFixed(4)})`;
   }
 
   /** Attribution de la vue (avec lien vers le fournisseur s'il en a un) et de l'itinéraire. */

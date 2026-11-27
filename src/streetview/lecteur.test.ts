@@ -239,6 +239,17 @@ describe('LecteurVues', () => {
     expect(l.imageA(12)?.vue.id).toBe('G1');
   });
 
+  it('donne le début de la vue suivante, sautant les pas vides', async () => {
+    const suite = [vue('A'), null, null, vue('B')];
+    const { l } = lecteur((_n, p) => suite[Math.round(TRAJET.cumuls[1] * (p.lon / 0.009) / 10)] ?? null, {
+      avanceMaxM: 30,
+    });
+    l.avancer(0);
+    await stabiliser();
+    expect(l.vueSuivanteApres(0)).toBe(30);
+    expect(l.vueSuivanteApres(30)).toBeNull();
+  });
+
   it('reprend au milieu du trajet sans chercher le début', async () => {
     const { l, cherches } = lecteur((n) => vue(`P${n}`), { avanceImages: 1, enVolMax: 1 }, 500);
     l.avancer(500);

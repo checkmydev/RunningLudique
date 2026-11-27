@@ -18,7 +18,18 @@ function centre(url: string): [number, number] {
  * (panoramas 360°) et les images. Renvoie le compteur d'appels.
  */
 async function simulerReseau(page: Page) {
-  const appels = { osrm: 0, nominatim: 0, mapillary: 0, panoramax: 0, images: 0, google: 0 };
+  const appels = {
+    osrm: 0,
+    nominatim: 0,
+    mapillary: 0,
+    panoramax: 0,
+    images: 0,
+    google: 0,
+    /** Requêtes par adresse d'image : une image préchargée ne doit jamais être redemandée. */
+    parImage: new Map<string, number>(),
+    autorisationsMapillary: new Set<string>(),
+    jetonDansUrl: false,
+  };
   await page.route('https://routing.openstreetmap.de/**', (route) => {
     appels.osrm++;
     // ligne droite d'environ 2,2 km vers le sud depuis la Grand-Place
@@ -31,12 +42,25 @@ async function simulerReseau(page: Page) {
   });
   await page.route('https://graph.mapillary.com/**', (route) => {
     const n = appels.mapillary++;
-    const coordinates = centre(route.request().url());
+    const requete = route.request();
+    appels.autorisationsMapillary.add(requete.headers()['authorization'] ?? '');
+    if (requete.url().includes('access_token') || requete.url().includes('MLY')) appels.jetonDansUrl = true;
+    const coordinates = centre(requete.url());
     const data =
       n % 2 === 0
-        ? [{ id: `M${n}`, thumb_2048_url: `https://images.test/m${n}.jpg`, computed_compass_angle: 180, geometry: { type: 'Point', coordinates }, is_pano: false }]
+        ? [
+            {
+              id: `M${n}`,
+              thumb_2048_url: `https://images.test/m${n}.jpg`,
+              computed_compass_angle: 180,
+              geometry: { type: 'Point', coordinates },
+              is_pano: false,
+              sequence: 'S1',
+              creator: { username: 'photographe' },
+            },
+          ]
         : [];
-    return route.fulfill({ headers: CORS, json: { data } });
+    return route.fulfill({ headers: { ...CORS, 'access-control-allow-headers': 'authorization' }, json: { data } });
   });
   await page.route('https://api.panoramax.xyz/**', (route) => {
     const n = appels.panoramax++;
@@ -60,6 +84,8 @@ async function simulerReseau(page: Page) {
   });
   await page.route('https://images.test/**', (route) => {
     appels.images++;
+    const url = route.request().url();
+    appels.parImage.set(url, (appels.parImage.get(url) ?? 0) + 1);
     return route.fulfill({ status: 200, contentType: 'image/png', body: PNG });
   });
   await page.route('https://maps.googleapis.com/**', (route) => {
@@ -99,10 +125,20 @@ test('sans aucun jeton : images Panoramax, progression dans l’historique', asy
 
   const image = page.getByTestId('sv-image');
   await expect(image).toHaveAttribute('data-source', 'panoramax');
-  await expect(image).toHaveClass(/sv-pano/);
+  // panorama 360° : recadré (fond) dans un calque qui porte le fondu
+  await expect(image.locator('.sv-pano')).toHaveCount(1);
+  await expect(image).toHaveCSS('opacity', '1');
   await expect(page.getByTestId('sv-credits')).toContainText('Images Panoramax — contributeur (CC-BY-SA-4.0)');
   const premiere = await image.getAttribute('data-vue');
+  // le zoom lent grandit avec la distance parcourue (effet de marche)
+  await expect
+    .poll(async () => image.locator('.sv-image').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a), { timeout: 10_000 })
+    .toBeGreaterThan(1.01);
   await vueSuivante(page, premiere);
+  // fondu : la durée suit l'allure (pas de 5 m à ~10 km/h → 1,26 s ; bornée 0,4–1,5 s)
+  const duree = parseFloat(await page.getByTestId('sv-image').evaluate((e) => getComputedStyle(e).transitionDuration));
+  expect(duree).toBeGreaterThanOrEqual(0.4);
+  expect(duree).toBeLessThanOrEqual(1.5);
   await expect(page.getByTestId('sv-progression')).toContainText('Bruxelles ▸');
 
   await page.getByTestId('terminer').click();
@@ -115,6 +151,7 @@ test('sans aucun jeton : images Panoramax, progression dans l’historique', asy
   expect(appels.mapillary).toBe(0);
   expect(appels.google).toBe(0);
   expect(appels.images).toBeGreaterThan(1);
+  expect(Math.max(...appels.parImage.values())).toBe(1); // aucune image téléchargée deux fois
 
   const parcouru = await page.evaluate(() => JSON.parse(localStorage.getItem('running-ludique.sv.progression') ?? '{}'));
   expect(parcouru['bxl-paris']).toBeGreaterThan(0);
@@ -134,11 +171,25 @@ test('avec un jeton Mapillary : Mapillary d’abord, Panoramax quand il n’a ri
   await demarrer(page);
   const sources = new Set<string>();
   let vue: string | null = null;
-  for (let i = 0; i < 4 && sources.size < 2; i++) {
+  let photoPlateVue = false;
+  for (let i = 0; i < 6 && (sources.size < 2 || !photoPlateVue); i++) {
     vue = await vueSuivante(page, vue);
-    sources.add((await page.getByTestId('sv-image').getAttribute('data-source'))!);
+    const source = (await page.getByTestId('sv-image').getAttribute('data-source'))!;
+    sources.add(source);
+    if (source === 'mapillary' && !photoPlateVue) {
+      photoPlateVue = true;
+      // photo plate : l'élément <img> préchargé est réutilisé ; attribution avec lien et contributeur
+      await expect(page.getByTestId('sv-image').locator('img.sv-image')).toHaveCount(1);
+      const lien = page.getByTestId('sv-credits').locator('a');
+      await expect(lien).toHaveText('© Mapillary — photographe (CC BY-SA)');
+      await expect(lien).toHaveAttribute('href', 'https://www.mapillary.com');
+    }
   }
   expect([...sources].sort()).toEqual(['mapillary', 'panoramax']);
+  expect(photoPlateVue).toBe(true);
+  expect([...appels.autorisationsMapillary]).toEqual(['OAuth MLY|123|fauxjeton']);
+  expect(appels.jetonDansUrl).toBe(false);
+  expect(Math.max(...appels.parImage.values())).toBe(1);
   expect(appels.mapillary).toBeGreaterThan(0);
   // Panoramax n'est appelé que pour les pas où Mapillary n'a rien
   expect(appels.panoramax).toBeLessThanOrEqual(appels.mapillary);
@@ -146,4 +197,18 @@ test('avec un jeton Mapillary : Mapillary d’abord, Panoramax quand il n’a ri
 
   await page.getByTestId('terminer').click();
   await expect(page.getByTestId('resume-streetview')).toBeVisible();
+});
+
+test('moins d’animations demandé : pas de zoom, le fondu reste', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await simulerReseau(page);
+  await page.goto('/');
+  await page.getByTestId('mode-streetview').click();
+  await demarrer(page);
+  const premiere = await vueSuivante(page, null);
+  await page.waitForTimeout(1500); // ~4 m parcourus
+  const zoom = await page.getByTestId('sv-image').locator('.sv-image').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a);
+  expect(zoom).toBe(1);
+  await vueSuivante(page, premiere);
+  await page.getByTestId('terminer').click();
 });

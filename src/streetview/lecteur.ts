@@ -121,6 +121,11 @@ export class LecteurVues<T> {
     return choisirImage(this.images, d);
   }
 
+  /** Début de la première vue retenue après `d` (sert à doser le zoom), ou null si aucune encore. */
+  vueSuivanteApres(d: number): number | null {
+    return this.images.find((im) => im.d > d)?.d ?? null;
+  }
+
   /** Vrai quand les pas autour de `d` ont été cherchés sans aucune image depuis `seuilM`. */
   sansImage(d: number, seuilM: number): boolean {
     if (this.chercheJusqua < d) return false; // pas encore cherché : on attend

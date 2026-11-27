@@ -102,14 +102,20 @@ button.actif { border-color: #ffd166; background: rgba(255, 209, 102, 0.25); }
 .sv-aide summary { cursor: pointer; font-weight: 700; }
 .sv-aide code { overflow-wrap: anywhere; }
 .sv-couche { position: absolute; inset: 0; background: #000; overflow: hidden; }
+/* Calque d'une vue : porte le fondu (durée réglée par le mode selon l'allure). */
+.sv-vue {
+  position: absolute; inset: 0; overflow: hidden;
+  opacity: 0; transition-property: opacity; transition-duration: 0.8s; transition-timing-function: ease-in-out;
+}
+.sv-vue.visible { opacity: 1; }
+/* Contenu de la vue : porte le zoom lent (transform, calculé sur le GPU). */
 .sv-image {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-  opacity: 0; transition: opacity 0.5s ease-in-out;
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+  transform-origin: 50% 50%; will-change: transform;
   background-size: cover; background-position: center; background-repeat: no-repeat;
 }
 /* Panorama 360° équirectangulaire : 90° de champ à l'écran, recadré horizontalement vers le cap du trajet. */
 .sv-pano { background-size: 400vw auto; background-repeat: repeat-x; background-position-y: center; }
-.sv-image.visible { opacity: 1; }
 .mode-streetview #scene { display: none; }
 .sv-trajet {
   position: absolute; left: 1rem; bottom: 1rem; width: min(24rem, calc(100% - 2rem)); padding: 0.6rem 0.9rem;
