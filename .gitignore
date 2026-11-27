@@ -2,3 +2,6 @@ node_modules/
 dist/
 test-results/
 playwright-report/
+
+# Packs 3D bruts téléchargés (on ne versionne que les modèles retenus, dans public/modeles)
+modeles-source/
