@@ -1,0 +1,6 @@
+Modèles 3D de Running Ludique
+
+Quaternius — Universal Animation Library, Platformer Game Kit — CC0 1.0
+https://quaternius.com — https://creativecommons.org/publicdomain/zero/1.0/
+
+Fichiers dérivés (animations triées, couleurs du coureur, compression meshopt) produits par scripts/preparer-modeles.mjs.
