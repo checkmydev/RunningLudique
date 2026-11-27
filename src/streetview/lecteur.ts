@@ -1,5 +1,5 @@
 import type { PointOriente, Polyligne } from './geo';
-import type { VueRue } from './fournisseurs';
+import type { ContexteRecherche, VueRue } from './fournisseurs';
 
 export interface ImageVue<T> {
   /** Distance sur le trajet (m) où cette vue commence. */
@@ -36,7 +36,7 @@ export interface OptionsLecteur<T> {
   trajet: Polyligne;
   pasM: number;
   /** Cherche une vue pour un point (fournisseurs avec repli). Rejette si le réseau est indisponible. */
-  chercher: (p: PointOriente) => Promise<VueRue | null>;
+  chercher: (p: PointOriente, ctx: ContexteRecherche) => Promise<VueRue | null>;
   /** Charge une image (le navigateur la garde en mémoire) ; rejette si elle est refusée. */
   charger: (url: string) => Promise<T>;
   /** Appelé à chaque image chargée (compteur mensuel pour Google). */
@@ -71,6 +71,8 @@ export class LecteurVues<T> {
   private prochainPas: number;
   private pasAAppliquer: number;
   private idPrecedent: string | null = null;
+  /** Séquence de la dernière vue retenue (continuité visuelle d'un pas à l'autre). */
+  private derniereSequence: string | undefined;
   private dCourante: number;
   private enVol = 0;
   private enPause = false;
@@ -146,7 +148,7 @@ export class LecteurVues<T> {
       const pt = this.o.trajet.pointA(pas * this.o.pasM);
       this.enVol++;
       this.o
-        .chercher(pt)
+        .chercher(pt, { sequence: this.derniereSequence })
         .then(
           (v) => {
             this.erreursReseau = 0;
@@ -200,6 +202,7 @@ export class LecteurVues<T> {
 
   private retenir(d: number, vue: VueRue): void {
     this.idPrecedent = vue.id;
+    this.derniereSequence = vue.sequence;
     const im: ImageVue<T> = { d, cap: this.o.trajet.pointA(d).cap, vue, etat: 'chargement' };
     this.images.push(im);
     this.o.surRequeteImage?.(vue);

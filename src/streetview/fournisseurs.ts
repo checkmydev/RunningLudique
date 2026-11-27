@@ -18,7 +18,16 @@ export interface VueRue {
   /** Panorama équirectangulaire 360° : affiché recadré dans la direction du trajet. */
   pano: boolean;
   attribution: string;
+  /** Lien de l'attribution (page du fournisseur), s'il y en a un. */
+  lien?: string;
+  /** Séquence de prises de vue (préfixée par la source) : sert à rester sur la même séquence. */
+  sequence?: string;
   source: IdFournisseur;
+}
+
+/** Ce que la recherche sait de la vue précédente retenue. */
+export interface ContexteRecherche {
+  sequence?: string;
 }
 
 /** Image candidate autour d'un point, avant sélection. */
@@ -30,6 +39,9 @@ export interface Candidat {
   lat: number;
   lon: number;
   attribution: string;
+  lien?: string;
+  /** Séquence (Mapillary) ou collection (Panoramax), brute. */
+  sequence?: string;
 }
 
 /** Écart maximal entre la direction d'une photo (non 360°) et le cap du trajet. */
@@ -57,30 +69,44 @@ export function bboxAutour(p: Point, rayonM = RAYON_RECHERCHE_M): [number, numbe
  * 2. sinon le panorama 360° le plus proche (on le recadre dans la bonne direction) ;
  * 3. sinon rien (photo tournée dans une autre direction, inutilisable).
  */
-export function choisirCandidat(candidats: Candidat[], p: PointOriente): Candidat | null {
-  let meilleurPlat: Candidat | null = null;
-  let scorePlat = Infinity;
-  let meilleurPano: Candidat | null = null;
-  let distPano = Infinity;
+export function choisirCandidat(candidats: Candidat[], p: PointOriente, sequence?: string): Candidat | null {
+  const plats: Array<{ c: Candidat; score: number }> = [];
+  const panos: Array<{ c: Candidat; score: number }> = [];
   for (const c of candidats) {
     const dist = haversineM(p, c);
     if (c.pano) {
-      if (dist < distPano) {
-        distPano = dist;
-        meilleurPano = c;
-      }
+      panos.push({ c, score: dist });
       continue;
     }
     if (c.angle === null) continue;
     const ecart = ecartAngle(c.angle, p.cap);
     if (ecart > ECART_ANGLE_MAX) continue;
-    const score = ecart + dist;
-    if (score < scorePlat) {
-      scorePlat = score;
-      meilleurPlat = c;
-    }
+    plats.push({ c, score: ecart + dist });
   }
-  return meilleurPlat ?? meilleurPano;
+  return meilleur(plats, sequence) ?? meilleur(panos, sequence);
+}
+
+/**
+ * Marge de score acceptée pour rester sur la séquence de la vue précédente : les photos d'une même
+ * séquence s'enchaînent (même caméra, même lumière, même côté de la rue), d'où l'impression de mouvement.
+ */
+export const MARGE_CONTINUITE = 25;
+
+/** Le meilleur score, sauf si un candidat de la même séquence n'est pas beaucoup moins bon. */
+function meilleur(liste: Array<{ c: Candidat; score: number }>, sequence?: string): Candidat | null {
+  if (liste.length === 0) return null;
+  const tri = [...liste].sort((a, b) => a.score - b.score);
+  if (sequence) {
+    const meme = tri.find((x) => x.c.sequence === sequence);
+    if (meme && meme.score <= tri[0].score + MARGE_CONTINUITE) return meme.c;
+  }
+  return tri[0].c;
+}
+
+/** Séquence brute du fournisseur (sans préfixe) d'après le contexte, si elle vient de lui. */
+function sequenceDe(source: IdFournisseur, ctx?: ContexteRecherche): string | undefined {
+  const prefixe = `${source}:`;
+  return ctx?.sequence?.startsWith(prefixe) ? ctx.sequence.slice(prefixe.length) : undefined;
 }
 
 const enVue = (c: Candidat, source: IdFournisseur): VueRue => ({
@@ -89,6 +115,8 @@ const enVue = (c: Candidat, source: IdFournisseur): VueRue => ({
   angle: c.angle ?? undefined,
   pano: c.pano,
   attribution: c.attribution,
+  lien: c.lien,
+  sequence: c.sequence ? `${source}:${c.sequence}` : undefined,
   source,
 });
 
@@ -96,11 +124,26 @@ const nombre = (x: unknown): number | null => (typeof x === 'number' && Number.i
 
 // --- Mapillary --------------------------------------------------------------------------------
 
-export const ATTRIBUTION_MAPILLARY = 'Images © Mapillary (CC BY-SA)';
+export const LIEN_MAPILLARY = 'https://www.mapillary.com';
 
-export function urlMapillary(p: Point, jeton: string): string {
-  const champs = 'id,thumb_2048_url,thumb_1024_url,computed_compass_angle,compass_angle,geometry,captured_at,is_pano';
-  return `https://graph.mapillary.com/images?access_token=${encodeURIComponent(jeton)}&fields=${champs}&bbox=${bboxAutour(p).join(',')}&limit=20`;
+/** « © Mapillary — contributeur (CC BY-SA) ». */
+export function attributionMapillary(contributeur?: string): string {
+  return `© Mapillary${contributeur ? ` — ${contributeur}` : ''} (CC BY-SA)`;
+}
+
+/** URL de recherche ; le jeton part dans l'en-tête `Authorization`, jamais dans l'URL. */
+export function urlMapillary(p: Point): string {
+  const champs =
+    'id,thumb_2048_url,thumb_1024_url,computed_compass_angle,compass_angle,geometry,captured_at,is_pano,sequence,creator';
+  return `https://graph.mapillary.com/images?fields=${champs}&bbox=${bboxAutour(p).join(',')}&limit=50`;
+}
+
+/** Jeton refusé ? 401/403, ou 400 avec une erreur OAuth (code 190). Le reste est une erreur passagère. */
+export function jetonRefuseMapillary(status: number, corps: unknown): boolean {
+  if (status === 401 || status === 403) return true;
+  if (status !== 400) return false;
+  const err = (corps as { error?: { code?: number; type?: string } } | null)?.error;
+  return err?.code === 190 || err?.type === 'OAuthException';
 }
 
 interface ImageMapillary {
@@ -111,6 +154,8 @@ interface ImageMapillary {
   compass_angle?: number;
   geometry?: { coordinates?: number[] };
   is_pano?: boolean;
+  sequence?: string;
+  creator?: { username?: string };
 }
 
 export function candidatsMapillary(json: unknown): Candidat[] {
@@ -128,7 +173,9 @@ export function candidatsMapillary(json: unknown): Candidat[] {
       pano: im.is_pano === true,
       lat,
       lon,
-      attribution: ATTRIBUTION_MAPILLARY,
+      attribution: attributionMapillary(im.creator?.username),
+      lien: LIEN_MAPILLARY,
+      sequence: typeof im.sequence === 'string' ? im.sequence : undefined,
     });
   }
   return res;
@@ -144,6 +191,7 @@ export function urlPanoramax(p: Point): string {
 
 interface ElementPanoramax {
   id?: string;
+  collection?: string;
   geometry?: { coordinates?: number[] };
   assets?: Record<string, { href?: string } | undefined>;
   providers?: Array<{ name?: string; roles?: string[] }>;
@@ -173,7 +221,16 @@ export function candidatsPanoramax(json: unknown): Candidat[] {
       producteur || licence
         ? `Images Panoramax${producteur ? ` — ${producteur}` : ''}${licence ? ` (${licence})` : ''}`
         : ATTRIBUTION_PANORAMAX;
-    res.push({ id: f.id, url, angle: nombre(pr['view:azimuth']), pano, lat, lon, attribution });
+    res.push({
+      id: f.id,
+      url,
+      angle: nombre(pr['view:azimuth']),
+      pano,
+      lat,
+      lon,
+      attribution,
+      sequence: typeof f.collection === 'string' ? f.collection : undefined,
+    });
   }
   return res;
 }
@@ -235,22 +292,25 @@ export class ErreurFournisseur extends Error {
 
 export interface Fournisseur {
   readonly id: IdFournisseur;
-  chercher(p: PointOriente): Promise<VueRue | null>;
+  chercher(p: PointOriente, ctx?: ContexteRecherche): Promise<VueRue | null>;
 }
 
-type Fetch = (url: string) => Promise<Response>;
+type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 export function fournisseurMapillary(jeton: string, f: Fetch): Fournisseur {
   return {
     id: 'mapillary',
-    async chercher(p) {
-      const rep = await f(urlMapillary(p, jeton));
-      if (rep.status === 400 || rep.status === 401 || rep.status === 403) {
-        throw new ErreurFournisseur('mapillary', 'Jeton Mapillary refusé : vérifie le « Client Token » dans les réglages.');
-      }
+    async chercher(p, ctx) {
+      const rep = await f(urlMapillary(p), { headers: { Authorization: `OAuth ${jeton}` } });
       if (rep.status === 429) return null; // limite de débit : on passe au fournisseur suivant
-      if (!rep.ok) throw new Error(`Mapillary ${rep.status}`);
-      const c = choisirCandidat(candidatsMapillary(await rep.json()), p);
+      if (!rep.ok) {
+        const corps: unknown = await rep.json().catch(() => null);
+        if (jetonRefuseMapillary(rep.status, corps)) {
+          throw new ErreurFournisseur('mapillary', 'Jeton Mapillary refusé : vérifie le « Client Token » dans les réglages.');
+        }
+        throw new Error(`Mapillary ${rep.status}`); // erreur passagère : le repli continue
+      }
+      const c = choisirCandidat(candidatsMapillary(await rep.json()), p, sequenceDe('mapillary', ctx));
       return c ? enVue(c, 'mapillary') : null;
     },
   };
@@ -259,11 +319,11 @@ export function fournisseurMapillary(jeton: string, f: Fetch): Fournisseur {
 export function fournisseurPanoramax(f: Fetch): Fournisseur {
   return {
     id: 'panoramax',
-    async chercher(p) {
+    async chercher(p, ctx) {
       const rep = await f(urlPanoramax(p));
       if (rep.status === 429) return null;
       if (!rep.ok) throw new Error(`Panoramax ${rep.status}`);
-      const c = choisirCandidat(candidatsPanoramax(await rep.json()), p);
+      const c = choisirCandidat(candidatsPanoramax(await rep.json()), p, sequenceDe('panoramax', ctx));
       return c ? enVue(c, 'panoramax') : null;
     },
   };
@@ -297,12 +357,12 @@ export class Repli {
     return this.actifs.length === 0;
   }
 
-  async chercher(p: PointOriente): Promise<VueRue | null> {
+  async chercher(p: PointOriente, ctx?: ContexteRecherche): Promise<VueRue | null> {
     let erreurReseau = false;
     let repondu = false;
     for (const fo of [...this.actifs]) {
       try {
-        const v = await fo.chercher(p);
+        const v = await fo.chercher(p, ctx);
         repondu = true;
         if (v) return v;
       } catch (e) {

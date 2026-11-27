@@ -8,7 +8,9 @@
       "compass_angle": 231,
       "geometry": { "type": "Point", "coordinates": [4.35262, 50.84668] },
       "captured_at": 1690000000000,
-      "is_pano": false
+      "is_pano": false,
+      "sequence": "seqA",
+      "creator": { "id": "77", "username": "coureur_bxl" }
     },
     {
       "id": "1002",

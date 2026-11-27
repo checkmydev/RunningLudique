@@ -8,6 +8,8 @@ import {
   choisirCandidat,
   ecartAngle,
   ErreurFournisseur,
+  jetonRefuseMapillary,
+  MARGE_CONTINUITE,
   fournisseurMapillary,
   fournisseurPanoramax,
   fournisseursDisponibles,
@@ -40,9 +42,10 @@ describe('géométrie de recherche', () => {
   });
 
   it('URL des API', () => {
-    expect(urlMapillary(GRAND_PLACE, 'MLY|1|abc')).toMatch(
-      /^https:\/\/graph\.mapillary\.com\/images\?access_token=MLY%7C1%7Cabc&fields=id,thumb_2048_url,thumb_1024_url,computed_compass_angle,compass_angle,geometry,captured_at,is_pano&bbox=4\.\d+,50\.\d+,4\.\d+,50\.\d+&limit=20$/,
+    expect(urlMapillary(GRAND_PLACE)).toMatch(
+      /^https:\/\/graph\.mapillary\.com\/images\?fields=id,thumb_2048_url,thumb_1024_url,computed_compass_angle,compass_angle,geometry,captured_at,is_pano,sequence,creator&bbox=4\.\d+,50\.\d+,4\.\d+,50\.\d+&limit=50$/,
     );
+    expect(urlMapillary(GRAND_PLACE)).not.toContain('access_token');
     expect(urlPanoramax(GRAND_PLACE)).toMatch(/^https:\/\/api\.panoramax\.xyz\/api\/search\?bbox=4\.\d+,50\.\d+,4\.\d+,50\.\d+&limit=20$/);
   });
 });
@@ -65,6 +68,20 @@ describe('choisirCandidat', () => {
     expect(choisirCandidat([c('a', 90, false, 0.0001), c('b', 95, false)], vers(90))?.id).toBe('b');
   });
 
+  it('reste sur la séquence précédente si son score est acceptable', () => {
+    const proche = { ...c('autre-sequence', 90, false), sequence: 'S2' };
+    const memeSeq = { ...c('meme-sequence', 100, false, 0.00005), sequence: 'S1' }; // 10° + ~5,6 m
+    expect(choisirCandidat([proche, memeSeq], vers(90))?.id).toBe('autre-sequence');
+    expect(choisirCandidat([proche, memeSeq], vers(90), 'S1')?.id).toBe('meme-sequence');
+    // trop moins bonne (au-delà de la marge) : on ne la force pas
+    const loin = { ...c('meme-sequence-loin', 90, false, (MARGE_CONTINUITE + 10) / 111_320), sequence: 'S1' };
+    expect(choisirCandidat([proche, loin], vers(90), 'S1')?.id).toBe('autre-sequence');
+    // panoramas aussi
+    const p1 = { ...c('pano-proche', 0, true), sequence: 'S2' };
+    const p2 = { ...c('pano-meme', 0, true, 0.0001), sequence: 'S1' };
+    expect(choisirCandidat([p1, p2], vers(90), 'S1')?.id).toBe('pano-meme');
+  });
+
   it('écarte les photos à plus de 60° du cap, se rabat sur un panorama', () => {
     expect(choisirCandidat([c('dos', 270, false), c('pano', 0, true)], vers(90))?.id).toBe('pano');
     expect(choisirCandidat([c('dos', 270, false), c('sans-angle', null, false)], vers(90))).toBeNull();
@@ -79,7 +96,12 @@ describe('Mapillary', () => {
     expect(cands[0]).toMatchObject({ url: 'https://scontent.example/m1001_2048.jpg', angle: 228.4, pano: false, lat: 50.84668, lon: 4.35262 });
     expect(cands[1]).toMatchObject({ url: 'https://scontent.example/m1002_1024.jpg', angle: 45 });
     expect(cands[2].pano).toBe(true);
-    expect(cands[0].attribution).toBe('Images © Mapillary (CC BY-SA)');
+    expect(cands[0]).toMatchObject({
+      attribution: '© Mapillary — coureur_bxl (CC BY-SA)',
+      lien: 'https://www.mapillary.com',
+      sequence: 'seqA',
+    });
+    expect(cands[1].attribution).toBe('© Mapillary (CC BY-SA)');
   });
 
   it('choisit selon le cap', () => {
@@ -93,9 +115,49 @@ describe('Mapillary', () => {
     expect(candidatsMapillary(null)).toEqual([]);
   });
 
-  it('jeton refusé : erreur définitive', async () => {
-    const fo = fournisseurMapillary('MLY|faux', async () => json({ error: {} }, 401));
-    await expect(fo.chercher(vers(0))).rejects.toBeInstanceOf(ErreurFournisseur);
+  it('jeton refusé seulement sur 401/403 ou erreur OAuth', () => {
+    expect(jetonRefuseMapillary(401, null)).toBe(true);
+    expect(jetonRefuseMapillary(403, null)).toBe(true);
+    expect(jetonRefuseMapillary(400, { error: { code: 190, type: 'OAuthException' } })).toBe(true);
+    expect(jetonRefuseMapillary(400, { error: { type: 'OAuthException' } })).toBe(true);
+    expect(jetonRefuseMapillary(400, { error: { code: 100, type: 'GraphMethodException' } })).toBe(false);
+    expect(jetonRefuseMapillary(400, null)).toBe(false);
+    expect(jetonRefuseMapillary(500, null)).toBe(false);
+  });
+
+  it('jeton refusé : erreur définitive ; autre 400 : erreur passagère (le repli continue)', async () => {
+    const refuse = fournisseurMapillary('MLY|faux', async () => json({ error: { code: 190, type: 'OAuthException' } }, 400));
+    await expect(refuse.chercher(vers(0))).rejects.toBeInstanceOf(ErreurFournisseur);
+    const passager = fournisseurMapillary('MLY|x', async () => json({ error: { code: 100 } }, 400));
+    const e = await passager.chercher(vers(0)).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(Error);
+    expect(e).not.toBeInstanceOf(ErreurFournisseur);
+  });
+
+  it('envoie le jeton dans l’en-tête Authorization, pas dans l’URL', async () => {
+    const appels: Array<{ url: string; init?: RequestInit }> = [];
+    const fo = fournisseurMapillary('MLY|1|abc', async (url, init) => {
+      appels.push({ url, init });
+      return json(mapillary);
+    });
+    const v = await fo.chercher(vers(230));
+    expect(appels[0].url).not.toContain('MLY');
+    expect(new Headers(appels[0].init?.headers).get('Authorization')).toBe('OAuth MLY|1|abc');
+    expect(v).toMatchObject({ id: 'mapillary:1001', sequence: 'mapillary:seqA', lien: 'https://www.mapillary.com' });
+  });
+
+  it('reste sur la séquence de la vue précédente (contexte de recherche)', async () => {
+    const donnees = {
+      data: [
+        { id: 'a', thumb_1024_url: 'a.jpg', compass_angle: 90, geometry: { coordinates: [GRAND_PLACE.lon, GRAND_PLACE.lat] }, sequence: 'S2' },
+        { id: 'b', thumb_1024_url: 'b.jpg', compass_angle: 95, geometry: { coordinates: [GRAND_PLACE.lon, GRAND_PLACE.lat] }, sequence: 'S1' },
+      ],
+    };
+    const fo = fournisseurMapillary('MLY|1|abc', async () => json(donnees));
+    expect((await fo.chercher(vers(90)))?.id).toBe('mapillary:a');
+    expect((await fo.chercher(vers(90), { sequence: 'mapillary:S1' }))?.id).toBe('mapillary:b');
+    // une séquence Panoramax ne compte pas pour Mapillary
+    expect((await fo.chercher(vers(90), { sequence: 'panoramax:S1' }))?.id).toBe('mapillary:a');
   });
 });
 
@@ -110,6 +172,7 @@ describe('Panoramax (réponse réelle réduite)', () => {
       angle: 52,
       pano: true,
       attribution: 'Images Panoramax — tykayn (CC-BY-SA-4.0)',
+      sequence: '4303bbcc-ced8-4e4f-87a3-e51cd2df2eea',
     });
     expect(cands[2]).toMatchObject({ angle: 244, pano: false });
   });

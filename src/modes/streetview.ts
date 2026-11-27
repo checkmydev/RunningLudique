@@ -18,7 +18,7 @@ import {
 } from '../streetview/reglages';
 import type { ModeJeu } from './types';
 
-type Fetch = (url: string) => Promise<Response>;
+type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** Distance sans image au-delà de laquelle on l'annonce. */
 const SEUIL_SANS_IMAGE_M = 150;
@@ -83,7 +83,7 @@ export class ModeStreetView implements ModeJeu {
 
   constructor(
     private readonly stockage: Stockage,
-    private readonly f: Fetch = (url) => fetch(url),
+    private readonly f: Fetch = (url, init) => fetch(url, init),
   ) {}
 
   monter(ecran: HTMLElement): void {
@@ -137,7 +137,7 @@ export class ModeStreetView implements ModeJeu {
       {
         trajet: poly,
         pasM: lirePas(this.stockage),
-        chercher: (p) => repli.chercher(p),
+        chercher: (p, ctx) => repli.chercher(p, ctx),
         charger: chargerImage,
         surRequeteImage: (vue) => {
           if (vue.source === 'google') compterImages(this.stockage, 1, new Date());
@@ -186,7 +186,7 @@ export class ModeStreetView implements ModeJeu {
 
   /** Fondu enchaîné : la nouvelle vue apparaît par-dessus l'ancienne, retirée ensuite. */
   private montrer(im: ImageVue<HTMLImageElement>): void {
-    const { couche, credits } = this.el!;
+    const { couche } = this.el!;
     const vue: VueRue = im.vue;
     const div = document.createElement('div');
     div.className = vue.pano ? 'sv-image sv-pano' : 'sv-image';
@@ -202,8 +202,25 @@ export class ModeStreetView implements ModeJeu {
     couche.append(div);
     requestAnimationFrame(() => div.classList.add('visible'));
     setTimeout(() => anciennes.forEach((a) => a.remove()), FONDU_MS + 200);
-    credits.textContent = `${vue.attribution} · ${CREDIT_ITINERAIRE}`;
+    this.crediter(vue);
     this.affichee = im;
+  }
+
+  /** Attribution de la vue (avec lien vers le fournisseur s'il en a un) et de l'itinéraire. */
+  private crediter(vue: VueRue): void {
+    const credits = this.el!.credits;
+    credits.replaceChildren();
+    if (vue.lien) {
+      const a = document.createElement('a');
+      a.href = vue.lien;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = vue.attribution;
+      credits.append(a);
+    } else {
+      credits.append(vue.attribution);
+    }
+    credits.append(` · ${CREDIT_ITINERAIRE}`);
   }
 
   private alerter(texte: string, dureeS = DUREE_ALERTE_S): void {

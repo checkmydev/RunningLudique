@@ -198,6 +198,29 @@ describe('LecteurVues', () => {
     expect(l.sansImage(200, 150)).toBe(true);
   });
 
+  it('transmet la séquence de la dernière vue retenue à la recherche suivante', async () => {
+    const contextes: Array<string | undefined> = [];
+    const l = new LecteurVues<string>(
+      {
+        trajet: TRAJET,
+        pasM: 10,
+        chercher: async (_p, ctx) => {
+          contextes.push(ctx.sequence);
+          return { ...vue(`V${contextes.length}`), sequence: 'mapillary:S1' };
+        },
+        charger: async (u) => u,
+        avanceImages: 2,
+        enVolMax: 1,
+        attendre: async () => undefined,
+      },
+      0,
+    );
+    l.avancer(0);
+    await stabiliser();
+    expect(contextes[0]).toBeUndefined();
+    expect(contextes.slice(1).every((s) => s === 'mapillary:S1')).toBe(true);
+  });
+
   it('reprend au milieu du trajet sans chercher le début', async () => {
     const { l, cherches } = lecteur((n) => vue(`P${n}`), { avanceImages: 1, enVolMax: 1 }, 500);
     l.avancer(500);
