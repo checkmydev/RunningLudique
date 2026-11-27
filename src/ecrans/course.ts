@@ -1,5 +1,6 @@
 import { SourceSimulee } from '../capteurs/simulee';
 import type { SourceTapis } from '../capteurs/types';
+import { chargerModeles } from '../monde/modeles';
 import { Monde } from '../monde/monde';
 import type { ModeJeu } from '../modes/types';
 import { Seance } from '../seance/seance';
@@ -32,9 +33,17 @@ export async function afficherCourse(
     </div>`;
   const el = <T extends HTMLElement = HTMLElement>(id: string) => racine.querySelector<T>(`#${id}`)!;
 
+  const chargement = document.createElement('div');
+  chargement.className = 'chargement';
+  chargement.dataset.testid = 'chargement';
+  chargement.textContent = 'Chargement…';
+  racine.querySelector('.course')!.append(chargement);
+  const modeles = await chargerModeles(); // null : formes simples
+  chargement.remove();
+
   let monde: Monde | null = null;
   try {
-    monde = new Monde(el<HTMLCanvasElement>('scene'));
+    monde = new Monde(el<HTMLCanvasElement>('scene'), modeles);
   } catch {
     monde = null; // pas de WebGL : la séance continue sans 3D
   }

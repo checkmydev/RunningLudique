@@ -34,6 +34,7 @@ export async function afficherAccueil(
             `<li>${new Date(s.date).toLocaleDateString('fr-BE')} — ${formaterDistance(s.distanceM)} en ${formaterDuree(s.dureeS)}${s.resultat ? ` — Arcade ${s.resultat.score} pts` : ''}</li>`,
         )
         .join('')}</ul>
+      <p class="credits">Modèles 3D : Quaternius (CC0)</p>
     </main>`;
 
   const CLE_MODE = 'running-ludique.mode';

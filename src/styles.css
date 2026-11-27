@@ -54,3 +54,8 @@ button.actif { border-color: #ffd166; background: rgba(255, 209, 102, 0.25); }
 .pave-droite button { border-radius: 18px; font-size: 1.2rem; }
 .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 1rem; }
 .mode.actif { border-color: var(--accent); background: rgba(255, 90, 54, 0.25); }
+.chargement {
+  position: absolute; inset: 0; display: grid; place-items: center; background: var(--nuit);
+  font-size: 1.8rem; font-weight: 700;
+}
+.credits { margin-top: 2rem; font-size: 0.85rem; opacity: 0.6; }
