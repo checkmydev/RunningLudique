@@ -36,7 +36,7 @@ export class Decor {
     sol.rotation.x = -Math.PI / 2;
 
     const chemin = new THREE.Mesh(
-      new THREE.PlaneGeometry(3, 200),
+      new THREE.PlaneGeometry(5, 200),
       new THREE.MeshStandardMaterial({ color: 0xd9b382, roughness: 1 }),
     );
     chemin.rotation.x = -Math.PI / 2;
@@ -45,14 +45,16 @@ export class Decor {
 
     const matDalle = new THREE.MeshStandardMaterial({ color: 0xf3e2c3, roughness: 1 });
     for (let z = Z_MAX; z > Z_MAX - LONGUEUR; z -= 4) {
-      const dalle = new THREE.Mesh(GEO_DALLE, matDalle);
-      dalle.position.set(0, 0.02, z);
-      this.ajouterMobile(dalle);
+      for (const x of [-0.75, 0.75]) {
+        const dalle = new THREE.Mesh(GEO_DALLE, matDalle);
+        dalle.position.set(x, 0.02, z);
+        this.ajouterMobile(dalle);
+      }
     }
     for (let i = 0; i < 50; i++) {
       const arbre = creerArbre(alea);
       const cote = alea() < 0.5 ? -1 : 1;
-      arbre.position.set(cote * (3 + alea() * 15), 0, Z_MAX - alea() * (LONGUEUR - 1));
+      arbre.position.set(cote * (3.5 + alea() * 15), 0, Z_MAX - alea() * (LONGUEUR - 1));
       this.ajouterMobile(arbre);
     }
   }

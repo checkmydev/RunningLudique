@@ -37,6 +37,16 @@ export class Monde {
     this.coureur.animer(vitesseKmh, dt);
   }
 
+  /** Ajoute un objet 3D à la scène (vues des modes de jeu). */
+  ajouter(objet: THREE.Object3D): void {
+    this.scene.add(objet);
+  }
+
+  /** Place le coureur (x : couloir, y : hauteur de saut). */
+  positionnerCoureur(x: number, y: number): void {
+    this.coureur.groupe.position.set(x, y, 0);
+  }
+
   afficher(): void {
     this.rendu.render(this.scene, this.camera);
   }
