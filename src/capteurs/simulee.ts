@@ -5,6 +5,14 @@ export function vitesseAuto(tS: number): number {
   return Math.round((10 + 2 * Math.sin((2 * Math.PI * tS) / 60)) * 10) / 10;
 }
 
+/**
+ * Le mode simulé démarre en coureur automatique quand aucun tapis ne peut être branché :
+ * navigateur sans Web Bluetooth, ou navigateur du Quest (pas de tapis dans le casque pour l'instant).
+ */
+export function autoParDefaut(bluetooth: boolean, userAgent: string): boolean {
+  return !bluetooth || /OculusBrowser/.test(userAgent);
+}
+
 export class SourceSimulee implements SourceTapis {
   readonly nom = 'Simulé';
   private vitesse = 0;

@@ -1,5 +1,5 @@
 import { bluetoothDisponible, RunnSource } from '../capteurs/runn';
-import { SourceSimulee } from '../capteurs/simulee';
+import { autoParDefaut, SourceSimulee } from '../capteurs/simulee';
 import type { SourceTapis } from '../capteurs/types';
 import type { IdMode } from '../seance/types';
 import type { Base } from '../stockage/base';
@@ -78,6 +78,7 @@ export async function afficherAccueil(
   };
   racine.querySelector<HTMLButtonElement>('#simule')!.onclick = async () => {
     const source = new SourceSimulee();
+    if (autoParDefaut(bt, navigator.userAgent)) source.activerAuto(true);
     await source.demarrer();
     surDepart(source, modeChoisi);
   };

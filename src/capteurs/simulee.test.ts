@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SourceSimulee, vitesseAuto } from './simulee';
+import { autoParDefaut, SourceSimulee, vitesseAuto } from './simulee';
 import type { MesureBrute } from './types';
 
 describe('SourceSimulee', () => {
@@ -57,5 +57,23 @@ describe('SourceSimulee en automatique', () => {
     vi.advanceTimersByTime(100);
     expect(vitesses.at(-1)).toBe(8);
     s.arreter();
+  });
+});
+
+describe('autoParDefaut', () => {
+  const QUEST =
+    'Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/35.2 Chrome/126.0 VR Safari/537.36';
+  const TABLETTE = 'Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
+
+  it('coureur automatique sans Web Bluetooth (pas de tapis possible)', () => {
+    expect(autoParDefaut(false, TABLETTE)).toBe(true);
+  });
+
+  it('coureur automatique dans le navigateur du Quest, même s’il annonce le Bluetooth', () => {
+    expect(autoParDefaut(true, QUEST)).toBe(true);
+  });
+
+  it('vitesse manuelle sur une tablette qui pourrait se connecter au tapis', () => {
+    expect(autoParDefaut(true, TABLETTE)).toBe(false);
   });
 });
