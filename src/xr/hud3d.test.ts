@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MessageTemporaire, Cadence, texteHud, type DonneesHud } from './hud3d';
+import * as THREE from 'three';
+import { Cadence, DISTANCE_M, hauteurPanneau, inclinaisonPanneau, MessageTemporaire, SOUS_LES_YEUX_M, texteHud, type DonneesHud } from './hud3d';
 
 const base: DonneesHud = {
   seance: { vitesseKmh: 9.96, distanceM: 1234, dureeS: 754, enPause: false },
@@ -52,5 +53,19 @@ describe('Cadence', () => {
     c.avancer(0.01);
     c.forcer();
     expect(c.avancer(0.01)).toBe(true);
+  });
+});
+
+describe('placement du panneau', () => {
+  it('sa face regarde les yeux', () => {
+    const yeux = new THREE.Vector3(0, 1.7, 0);
+    const centre = new THREE.Vector3(0, hauteurPanneau(1.7), -DISTANCE_M);
+    const normale = new THREE.Vector3(0, 0, 1).applyEuler(new THREE.Euler(inclinaisonPanneau(), 0, 0));
+    expect(normale.dot(yeux.clone().sub(centre).normalize())).toBeCloseTo(1, 6);
+  });
+
+  it('juste sous les yeux, dans le repère du joueur (aucun plancher imposé)', () => {
+    expect(hauteurPanneau(1.7)).toBeCloseTo(1.7 - SOUS_LES_YEUX_M);
+    expect(hauteurPanneau(0.1)).toBeCloseTo(0.1 - SOUS_LES_YEUX_M); // espace « local » : yeux à l'origine
   });
 });

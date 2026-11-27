@@ -109,7 +109,19 @@ export class Monde {
     amortir(this.glissement, this.cibleJoueur.x, dt);
     this.joueur.position.set(this.glissement.valeur, this.cibleJoueur.y + this.decalageY, 0);
     const xr = this.affichage !== 'ecran' && this.rendu.xr.isPresenting;
-    this.hud.mettreAJour(dt, xr ? this.cameraXR.position.y + this.decalageY : null);
+    this.hud.mettreAJour(dt, xr, xr ? this.hauteurYeux() : null);
+  }
+
+  /** Hauteur des yeux dans le repère du joueur (espace de référence XR), null sans pose du casque. */
+  private hauteurYeux(): number | null {
+    const image = this.rendu.xr.getFrame();
+    const repere = this.rendu.xr.getReferenceSpace();
+    if (!image || !repere) return null;
+    try {
+      return image.getViewerPose(repere)?.transform.position.y ?? null;
+    } catch {
+      return null; // image périmée (hors de la boucle XR)
+    }
   }
 
   /** Ajoute un objet 3D à la scène (vues des modes de jeu). */

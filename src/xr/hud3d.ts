@@ -77,11 +77,21 @@ export class Cadence {
 const LARGEUR_TEXTURE = 1024;
 const HAUTEUR_TEXTURE = 512;
 const LARGEUR_PANNEAU_M = 0.8;
-const DISTANCE_M = 1.2;
-const SOUS_LES_YEUX_M = 0.5;
+export const DISTANCE_M = 1.2;
+export const SOUS_LES_YEUX_M = 0.5;
 /** Hauteur des yeux mesurée pendant les premiers instants de la session, puis figée (pas de tangage). */
 const CALAGE_S = 1.5;
 const YEUX_PAR_DEFAUT_M = 1.6;
+
+/** Inclinaison du panneau (autour de X) pour que sa face regarde les yeux, placés plus haut et plus près. */
+export function inclinaisonPanneau(): number {
+  return -Math.atan2(SOUS_LES_YEUX_M, DISTANCE_M);
+}
+
+/** Hauteur du panneau dans le repère du joueur, d'après celle des yeux dans ce même repère. */
+export function hauteurPanneau(yeuxM: number): number {
+  return yeuxM - SOUS_LES_YEUX_M;
+}
 
 /**
  * Panneau d'informations dans le casque (le DOM n'y est pas visible) : bas devant le joueur,
@@ -111,12 +121,12 @@ export class Hud3D {
     );
     this.objet.renderOrder = 1000;
     this.objet.visible = false;
-    this.objet.rotation.x = Math.atan2(SOUS_LES_YEUX_M, DISTANCE_M); // tourné vers les yeux
+    this.objet.rotation.x = inclinaisonPanneau(); // tourné vers les yeux
     this.placer(YEUX_PAR_DEFAUT_M);
   }
 
   private placer(yeuxM: number): void {
-    this.objet.position.set(0, Math.max(0.5, yeuxM - SOUS_LES_YEUX_M), -DISTANCE_M);
+    this.objet.position.set(0, hauteurPanneau(yeuxM), -DISTANCE_M);
   }
 
   seance(etat: EtatSeance): void {
@@ -132,10 +142,12 @@ export class Hud3D {
     this.cadence.forcer();
   }
 
-  /** `yeuxM` : hauteur de la tête dans le repère du joueur (null hors casque : panneau caché). */
-  mettreAJour(dt: number, yeuxM: number | null): void {
+  /**
+   * `visible` : dans le casque ; `yeuxM` : hauteur de la tête dans le repère du joueur (espace de référence XR),
+   * null tant que le casque n'a pas donné de pose.
+   */
+  mettreAJour(dt: number, visible: boolean, yeuxM: number | null): void {
     this.messages.avancer(dt);
-    const visible = yeuxM !== null;
     if (!visible) {
       this.objet.visible = false;
       this.calageS = 0;
@@ -143,7 +155,7 @@ export class Hud3D {
     }
     if (!this.objet.visible) this.cadence.forcer();
     this.objet.visible = true;
-    if (this.calageS < CALAGE_S && yeuxM > 0.5) {
+    if (this.calageS < CALAGE_S && yeuxM !== null) {
       this.calageS += dt;
       this.placer(yeuxM);
     }
