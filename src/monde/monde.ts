@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Coureur } from './coureur';
 import { Decor } from './decor';
+import { PARTAGE, type Modeles } from './modeles';
 
 const FOV_BASE = 60;
 const FOV_MAX = 85;
@@ -10,10 +11,16 @@ export class Monde {
   private readonly rendu: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(60, 1, 0.1, 200);
-  private readonly coureur = new Coureur();
-  private readonly decor = new Decor();
+  private readonly coureur: Coureur;
+  private readonly decor: Decor;
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  /** `modeles` : modèles 3D préchargés, ou null pour les formes simples. */
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    readonly modeles: Modeles | null = null,
+  ) {
+    this.coureur = new Coureur(modeles);
+    this.decor = new Decor(Math.random, modeles);
     this.rendu = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.rendu.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.scene.background = new THREE.Color(0x9fd8ff);
@@ -22,7 +29,7 @@ export class Monde {
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x5a8f3c, 1.2));
     const soleil = new THREE.DirectionalLight(0xffffff, 1.5);
     soleil.position.set(5, 10, 4);
-    this.scene.add(soleil, this.decor.groupe, this.coureur.groupe);
+    this.scene.add(soleil, this.decor.groupe, this.coureur.ombreAuSol, this.coureur.groupe);
     this.redimensionner();
   }
 
@@ -49,10 +56,17 @@ export class Monde {
     this.scene.add(objet);
   }
 
-  /** Place le coureur (x : couloir, y : hauteur de saut). */
-  positionnerCoureur(x: number, y: number): void {
+  /** Place le coureur (x : couloir, y : hauteur de saut ; phaseSaut : avancement du saut 0 → 1, null au sol). */
+  positionnerCoureur(x: number, y: number, phaseSaut: number | null = null): void {
     this.coureur.groupe.position.set(x, y, 0);
+    this.coureur.definirSaut(phaseSaut);
     this.placerCamera(x);
+  }
+
+  /** Gestes ponctuels du coureur, déclenchés par le mode de jeu. */
+  signalerCoureur(geste: 'touche' | 'tir'): void {
+    if (geste === 'touche') this.coureur.encaisser();
+    else this.coureur.tirer();
   }
 
   /** La caméra, haute et inclinée, suit le coureur à moitié pour que son couloir reste visible devant lui. */
@@ -66,8 +80,10 @@ export class Monde {
   }
 
   detruire(): void {
+    this.coureur.detruire();
     this.scene.traverse((o) => {
-      if (!(o instanceof THREE.Mesh)) return;
+      // Les géométries et matériaux des modèles chargés servent aux prochaines courses : on les garde.
+      if (!(o instanceof THREE.Mesh) || o.userData[PARTAGE]) return;
       o.geometry.dispose();
       const materiaux: THREE.Material[] = Array.isArray(o.material) ? o.material : [o.material];
       materiaux.forEach((m) => m.dispose());

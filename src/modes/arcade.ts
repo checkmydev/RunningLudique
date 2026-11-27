@@ -28,7 +28,7 @@ export class ModeArcade implements ModeJeu {
   readonly id = 'arcade' as const;
   private readonly arcade = new Arcade();
   private readonly commandes = new Commandes();
-  private readonly vue = new VueArcade();
+  private vue = new VueArcade();
   private monde: Monde | null = null;
   private x = 0;
   private messageRestantS = 0;
@@ -38,6 +38,10 @@ export class ModeArcade implements ModeJeu {
 
   monter(ecran: HTMLElement, monde: Monde | null): void {
     this.monde = monde;
+    if (monde?.modeles) {
+      this.vue.detruire();
+      this.vue = new VueArcade(monde.modeles);
+    }
     monde?.ajouter(this.vue.groupe);
 
     ecran.querySelector('.hud')!.insertAdjacentHTML(
@@ -78,8 +82,12 @@ export class ModeArcade implements ModeJeu {
     const e: EtatArcade = this.arcade.tick(dt, vitesse, this.commandes.prendre());
 
     this.x += (e.couloir * LARGEUR_COULOIR - this.x) * Math.min(1, dt * 12);
-    const y = e.sautRestantS > 0 ? Math.pow(Math.sin(Math.PI * (1 - e.sautRestantS / REGLES.dureeSautS)), 0.5) * HAUTEUR_SAUT : 0;
-    this.monde?.positionnerCoureur(this.x, y);
+    const phaseSaut = e.sautRestantS > 0 ? 1 - e.sautRestantS / REGLES.dureeSautS : null;
+    const y = phaseSaut !== null ? Math.pow(Math.sin(Math.PI * phaseSaut), 0.5) * HAUTEUR_SAUT : 0;
+    this.monde?.positionnerCoureur(this.x, y, phaseSaut);
+    for (const ev of e.evenements) {
+      if (ev.type === 'touche' || ev.type === 'tir') this.monde?.signalerCoureur(ev.type);
+    }
     if (this.monde) this.vue.synchroniser(e, dt);
 
     if (this.course && this.couloirAffiche !== e.couloir) {
