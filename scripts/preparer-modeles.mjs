@@ -1,7 +1,7 @@
 // Prépare les modèles 3D du jeu à partir des packs CC0 de Quaternius (dossier modeles-source/, non versionné).
 // Écrit des .glb compressés (EXT_meshopt_compression) dans public/modeles/ : ce sont eux qui sont versionnés.
 // Usage : npm run modeles
-import { mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { join as joindre } from 'node:path';
 import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -61,6 +61,22 @@ const TENUE = [
   [/./, PEAU], // avant-bras, mains, doigts
 ];
 const SEMELLE = 0x2ec4b6;
+
+const manquants = [UAL, ...Object.values(OBJETS), ...Object.values(DECOR), ...Object.values(CREATURES)].filter(
+  (f) => !existsSync(f),
+);
+if (manquants.length) {
+  console.error(`Fichiers sources introuvables :
+${manquants.map((f) => `  - ${f}`).join('\n')}
+
+Télécharge les deux packs gratuits (CC0) de Quaternius et décompresse-les dans ${SOURCE}/ :
+  - Universal Animation Library (Standard) → ${SOURCE}/ual/
+      (doit contenir « Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb »)
+  - Platformer Game Kit → ${SOURCE}/platformer/
+      (doit contenir « Platformer Game Kit - Dec 2021/ » avec ses dossiers glTF)
+Sites : https://quaternius.com (ou sa page itch.io).`);
+  process.exit(1);
+}
 
 await MeshoptEncoder.ready;
 await MeshoptDecoder.ready;
