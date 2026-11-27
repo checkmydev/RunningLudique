@@ -75,7 +75,7 @@ export class ModeArcade implements ModeJeu {
     const e: EtatArcade = this.arcade.tick(dt, vitesse, this.commandes.prendre());
 
     this.x += (e.couloir * LARGEUR_COULOIR - this.x) * Math.min(1, dt * 12);
-    const y = e.sautRestantS > 0 ? Math.sin(Math.PI * (1 - e.sautRestantS / REGLES.dureeSautS)) * HAUTEUR_SAUT : 0;
+    const y = e.sautRestantS > 0 ? Math.pow(Math.sin(Math.PI * (1 - e.sautRestantS / REGLES.dureeSautS)), 0.5) * HAUTEUR_SAUT : 0;
     this.monde?.positionnerCoureur(this.x, y);
     if (this.monde) this.vue.synchroniser(e, dt);
 

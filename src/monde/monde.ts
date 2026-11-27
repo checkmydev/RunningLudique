@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { Coureur } from './coureur';
 import { Decor } from './decor';
 
+const FOV_BASE = 60;
+const FOV_MAX = 85;
+const FOV_HORIZONTAL_MIN = 60;
+
 export class Monde {
   private readonly rendu: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
@@ -14,8 +18,7 @@ export class Monde {
     this.rendu.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.scene.background = new THREE.Color(0x9fd8ff);
     this.scene.fog = new THREE.Fog(0x9fd8ff, 30, 90);
-    this.camera.position.set(0, 3.2, 6);
-    this.camera.lookAt(0, 1, -4);
+    this.placerCamera(0);
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x5a8f3c, 1.2));
     const soleil = new THREE.DirectionalLight(0xffffff, 1.5);
     soleil.position.set(5, 10, 4);
@@ -29,6 +32,10 @@ export class Monde {
     if (l === 0 || h === 0) return;
     this.rendu.setSize(l, h, false);
     this.camera.aspect = l / h;
+    // FOV vertical de base 60° ; en portrait on élargit pour que les 3 couloirs tiennent en largeur.
+    const demiHorizontale = Math.tan(((FOV_HORIZONTAL_MIN * Math.PI) / 180) / 2);
+    const fovPortrait = (2 * Math.atan(demiHorizontale / this.camera.aspect) * 180) / Math.PI;
+    this.camera.fov = Math.min(FOV_MAX, Math.max(FOV_BASE, fovPortrait));
     this.camera.updateProjectionMatrix();
   }
 
@@ -45,6 +52,13 @@ export class Monde {
   /** Place le coureur (x : couloir, y : hauteur de saut). */
   positionnerCoureur(x: number, y: number): void {
     this.coureur.groupe.position.set(x, y, 0);
+    this.placerCamera(x);
+  }
+
+  /** La caméra, haute et inclinée, suit le coureur à moitié pour que son couloir reste visible devant lui. */
+  private placerCamera(x: number): void {
+    this.camera.position.set(x * 0.5, 4.5, 7);
+    this.camera.lookAt(x * 0.5, 0, -12);
   }
 
   afficher(): void {
