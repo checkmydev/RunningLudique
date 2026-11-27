@@ -34,7 +34,14 @@ dd { margin: 0; font-weight: 700; }
   position: absolute; top: 5.5rem; right: 1rem; left: 40%; padding: 0.8rem 1rem; border-radius: 14px;
   background: rgba(255, 90, 54, 0.9); font-size: 1.2rem;
 }
-.actions { position: absolute; top: 1rem; right: 1.2rem; display: flex; gap: 0.6rem; }
+.actions {
+  position: absolute; top: 1rem; right: 1.2rem; display: flex; gap: 0.6rem;
+  /* À droite du HUD (≈ 16 rem) : en fenêtre étroite, les boutons passent à la ligne au lieu de le recouvrir. */
+  max-width: calc(100% - 18rem); flex-wrap: wrap; justify-content: flex-end;
+}
+#boutons-xr { display: flex; gap: 0.4rem; }
+#boutons-xr:empty { display: none; }
+#boutons-xr button { font-size: 1rem; padding: 0.6rem 0.9rem; }
 button.actif { border-color: #ffd166; background: rgba(255, 209, 102, 0.25); }
 .arcade-stats { font-size: 1.2rem; font-weight: 700; }
 .boss-barre { width: 14rem; height: 0.8rem; margin-top: 0.4rem; border-radius: 6px; overflow: hidden; background: rgba(255, 255, 255, 0.25); }
