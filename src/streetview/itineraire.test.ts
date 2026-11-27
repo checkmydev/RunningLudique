@@ -16,7 +16,14 @@ function fauxReseau() {
     appels.push(url);
     if (url.includes('nominatim')) {
       if (url.includes('Nulle')) return json([]);
-      return json([{ lat: url.includes('Namur') ? '50.4674' : '50.2606', lon: url.includes('Namur') ? '4.8720' : '4.9122' }]);
+      const namur = url.includes('Namur');
+      return json([
+        {
+          lat: namur ? '50.4674' : '50.2606',
+          lon: namur ? '4.8720' : '4.9122',
+          display_name: namur ? 'Namur, Wallonie, Belgique' : 'Dinant, Namur, Wallonie, Belgique',
+        },
+      ]);
     }
     return json({ code: 'Ok', routes: [{ geometry: { coordinates: [[4.872, 50.4674], [4.9, 50.4], [4.912234, 50.260612]] } }] });
   };
@@ -28,7 +35,10 @@ describe('geocoder / itineraire', () => {
     const { f, appels } = fauxReseau();
     const p = await geocoder('Namur', f);
     expect(p).toMatchObject({ lat: 50.4674, lon: 4.872 });
-    expect(appels[0]).toContain('nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=fr&q=Namur');
+    expect(appels[0]).toContain(
+      'nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=fr&countrycodes=be,fr,nl,lu,de&q=Namur',
+    );
+    expect(p.nom).toBe('Namur, Wallonie, Belgique');
   });
 
   it('signale un lieu introuvable', async () => {
@@ -56,8 +66,10 @@ describe('trajets en cache', () => {
     const t = await calculerTrajetPerso(s, perso, f, 0);
     expect(t.points).toHaveLength(3);
     expect(appels).toHaveLength(3); // 2 géocodages + 1 itinéraire
+    expect(t).toMatchObject({ lieuDepart: 'Namur, Wallonie, Belgique', lieuArrivee: 'Dinant, Namur, Wallonie, Belgique' });
     const encore = await calculerTrajetPerso(s, { depart: 'namur ', arrivee: 'DINANT' }, f, 0);
     expect(encore.points).toEqual(t.points);
+    expect(encore.lieuDepart).toBe('Namur, Wallonie, Belgique'); // gardé dans le cache
     expect(appels).toHaveLength(3);
   });
 

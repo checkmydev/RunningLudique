@@ -7,7 +7,13 @@ export interface Trajet {
   depart: string;
   arrivee: string;
   points: Point[];
+  /** Lieux trouvés par le géocodage (nom complet Nominatim), pour un trajet perso. */
+  lieuDepart?: string;
+  lieuArrivee?: string;
 }
+
+/** Pays où l'on cherche les lieux saisis (évite « Namur » au Canada ou « Paris » au Texas). */
+export const PAYS_GEOCODAGE = 'be,fr,nl,lu,de';
 
 export const nomTrajet = (t: Pick<Trajet, 'depart' | 'arrivee'>) => `${t.depart} → ${t.arrivee}`;
 
@@ -26,7 +32,7 @@ type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** Géocode un texte libre (Nominatim). À n'appeler que sur une action de l'utilisateur. */
 export async function geocoder(texte: string, f: Fetch = fetch): Promise<Point & { nom: string }> {
-  const url = `${URL_NOMINATIM}?format=json&limit=1&accept-language=fr&q=${encodeURIComponent(texte.trim())}`;
+  const url = `${URL_NOMINATIM}?format=json&limit=1&accept-language=fr&countrycodes=${PAYS_GEOCODAGE}&q=${encodeURIComponent(texte.trim())}`;
   const rep = await f(url);
   if (!rep.ok) throw new Error(`Recherche du lieu impossible (${rep.status})`);
   const liste = (await rep.json()) as Array<{ lat: string; lon: string; display_name?: string }>;
@@ -55,6 +61,8 @@ interface TrajetStocke {
   arrivee: string;
   /** [lat, lon] compacts. */
   p: Array<[number, number]>;
+  la?: string;
+  lb?: string;
 }
 
 export function lireTrajetCache(s: Stockage, id: string): Trajet | null {
@@ -63,14 +71,28 @@ export function lireTrajetCache(s: Stockage, id: string): Trajet | null {
   try {
     const t = JSON.parse(brut) as TrajetStocke;
     if (t.id !== id || !Array.isArray(t.p) || t.p.length < 2) return null;
-    return { id, depart: t.depart, arrivee: t.arrivee, points: t.p.map(([lat, lon]) => ({ lat, lon })) };
+    return {
+      id,
+      depart: t.depart,
+      arrivee: t.arrivee,
+      points: t.p.map(([lat, lon]) => ({ lat, lon })),
+      lieuDepart: typeof t.la === 'string' ? t.la : undefined,
+      lieuArrivee: typeof t.lb === 'string' ? t.lb : undefined,
+    };
   } catch {
     return null;
   }
 }
 
 export function ecrireTrajetCache(s: Stockage, t: Trajet): void {
-  const stocke: TrajetStocke = { id: t.id, depart: t.depart, arrivee: t.arrivee, p: t.points.map((p) => [p.lat, p.lon]) };
+  const stocke: TrajetStocke = {
+    id: t.id,
+    depart: t.depart,
+    arrivee: t.arrivee,
+    p: t.points.map((p) => [p.lat, p.lon]),
+    la: t.lieuDepart,
+    lb: t.lieuArrivee,
+  };
   s.setItem(CLES.cacheTrajet(t.id), JSON.stringify(stocke));
 }
 
@@ -99,7 +121,14 @@ export async function calculerTrajetPerso(
   await attendre(pauseMs);
   const b = await geocoder(perso.arrivee, f);
   const points = await itineraire(a, b, f);
-  const t: Trajet = { id, depart: perso.depart.trim(), arrivee: perso.arrivee.trim(), points };
+  const t: Trajet = {
+    id,
+    depart: perso.depart.trim(),
+    arrivee: perso.arrivee.trim(),
+    points,
+    lieuDepart: a.nom,
+    lieuArrivee: b.nom,
+  };
   ecrireTrajetCache(s, t);
   return t;
 }
