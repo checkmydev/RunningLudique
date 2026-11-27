@@ -7,6 +7,7 @@ import { LecteurVues, messageEtat, type ImageVue } from '../streetview/lecteur';
 import {
   avancerSurTrajet,
   compterImages,
+  googleSousPlafond,
   ecrireProgression,
   lireChoix,
   lireCleApi,
@@ -130,7 +131,9 @@ export class ModeStreetView implements ModeJeu {
     this.departM = Math.min(lireProgression(this.stockage, trajet.id), poly.longueurM);
     this.positionM = this.sauveeM = this.departM;
     const repli = new Repli(
-      fournisseursDisponibles(lireJetonMapillary(this.stockage), lireCleApi(this.stockage), this.f),
+      fournisseursDisponibles(lireJetonMapillary(this.stockage), lireCleApi(this.stockage), this.f, () =>
+        googleSousPlafond(this.stockage, new Date()),
+      ),
     );
     this.repli = repli;
     this.lecteur = new LecteurVues<HTMLImageElement>(
@@ -139,6 +142,7 @@ export class ModeStreetView implements ModeJeu {
         pasM: lirePas(this.stockage),
         chercher: (p, ctx) => repli.chercher(p, ctx),
         charger: chargerImage,
+        differer: (vue) => vue.source === 'google',
         surRequeteImage: (vue) => {
           if (vue.source === 'google') compterImages(this.stockage, 1, new Date());
         },

@@ -7,7 +7,8 @@ export interface ImageVue<T> {
   /** Cap du trajet à cet endroit (sert à recadrer un panorama 360°). */
   cap: number;
   vue: VueRue;
-  etat: 'chargement' | 'prete' | 'erreur';
+  /** « attente » : chargement différé jusqu'à l'approche du pas (images payantes). */
+  etat: 'attente' | 'chargement' | 'prete' | 'erreur';
   /** Objet image du navigateur (mémoire seulement, jamais stocké). */
   image?: T;
 }
@@ -39,8 +40,13 @@ export interface OptionsLecteur<T> {
   chercher: (p: PointOriente, ctx: ContexteRecherche) => Promise<VueRue | null>;
   /** Charge une image (le navigateur la garde en mémoire) ; rejette si elle est refusée. */
   charger: (url: string) => Promise<T>;
-  /** Appelé à chaque image chargée (compteur mensuel pour Google). */
+  /** Appelé à chaque image demandée (compteur pour Google). */
   surRequeteImage?: (vue: VueRue) => void;
+  /**
+   * Vues à ne pas précharger (Google, payant) : leur image n'est demandée qu'à un pas de l'endroit où
+   * elle s'affiche, pour ne jamais payer une image que le coureur ne verra pas.
+   */
+  differer?: (vue: VueRue) => boolean;
   /** Vues retenues d'avance (préchargées). */
   avanceImages?: number;
   /** Distance maximale sondée en avant de la position. */
@@ -107,6 +113,7 @@ export class LecteurVues<T> {
     // libère les vues dépassées (garde l'image affichée)
     const actuelle = choisirImage(this.images, d);
     while (this.images.length > 1 && this.images[0] !== actuelle && this.images[0].d < d) this.images.shift();
+    this.chargerProches();
     this.lancer();
   }
 
@@ -198,15 +205,29 @@ export class LecteurVues<T> {
       this.chercheJusqua = Math.max(this.chercheJusqua, pas * this.o.pasM);
       if (retenirVue(r, this.idPrecedent)) this.retenir(pas * this.o.pasM, r!);
     }
+    this.chargerProches();
+  }
+
+  /** Lance le chargement des vues différées dont le pas est atteint ou est le suivant. */
+  private chargerProches(): void {
+    for (const im of this.images) {
+      if (im.d > this.dCourante + this.o.pasM) break;
+      if (im.etat === 'attente') this.charger(im);
+    }
   }
 
   private retenir(d: number, vue: VueRue): void {
     this.idPrecedent = vue.id;
     this.derniereSequence = vue.sequence;
-    const im: ImageVue<T> = { d, cap: this.o.trajet.pointA(d).cap, vue, etat: 'chargement' };
+    const im: ImageVue<T> = { d, cap: this.o.trajet.pointA(d).cap, vue, etat: 'attente' };
     this.images.push(im);
-    this.o.surRequeteImage?.(vue);
-    this.o.charger(vue.url).then(
+    if (!this.o.differer?.(vue)) this.charger(im);
+  }
+
+  private charger(im: ImageVue<T>): void {
+    im.etat = 'chargement';
+    this.o.surRequeteImage?.(im.vue);
+    this.o.charger(im.vue.url).then(
       (image) => {
         im.image = image;
         im.etat = 'prete';

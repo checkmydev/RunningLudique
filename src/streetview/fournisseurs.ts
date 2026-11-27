@@ -250,7 +250,7 @@ export function urlMetaGoogle(p: Point, cle: string): string {
 }
 
 export function urlImageGoogle(panoId: string, cap: number, cle: string): string {
-  return `https://maps.googleapis.com/maps/api/streetview?size=640x640&scale=2&pano=${encodeURIComponent(panoId)}&heading=${Math.round(cap)}&pitch=0&fov=90&key=${encodeURIComponent(cle)}`;
+  return `https://maps.googleapis.com/maps/api/streetview?size=640x400&pano=${encodeURIComponent(panoId)}&heading=${Math.round(cap)}&pitch=0&fov=90&return_error_code=true&key=${encodeURIComponent(cle)}`;
 }
 
 /** Vue Google pour un point, d'après ses métadonnées ; lève une erreur fatale pour clé refusée / quota. */
@@ -329,10 +329,15 @@ export function fournisseurPanoramax(f: Fetch): Fournisseur {
   };
 }
 
-export function fournisseurGoogle(cle: string, f: Fetch): Fournisseur {
+/**
+ * Google, seulement sous les plafonds d'images (`autorise`, compteurs du stockage local) : au-delà,
+ * il ne répond plus rien (le pas est sauté) et ne coûte donc rien.
+ */
+export function fournisseurGoogle(cle: string, f: Fetch, autorise: () => boolean = () => true): Fournisseur {
   return {
     id: 'google',
     async chercher(p) {
+      if (!autorise()) return null;
       const rep = await f(urlMetaGoogle(p, cle));
       if (!rep.ok) throw new Error(`Google ${rep.status}`);
       return vueGoogle((await rep.json()) as MetaStreetView, p, cle);
@@ -383,10 +388,15 @@ export class Repli {
 }
 
 /** Fournisseurs dans l'ordre de priorité selon les jetons présents. Panoramax est toujours là (sans clé). */
-export function fournisseursDisponibles(jetonMapillary: string, cleGoogle: string, f: Fetch): Fournisseur[] {
+export function fournisseursDisponibles(
+  jetonMapillary: string,
+  cleGoogle: string,
+  f: Fetch,
+  googleAutorise: () => boolean = () => true,
+): Fournisseur[] {
   const liste: Fournisseur[] = [];
   if (jetonMapillary) liste.push(fournisseurMapillary(jetonMapillary, f));
   liste.push(fournisseurPanoramax(f));
-  if (cleGoogle) liste.push(fournisseurGoogle(cleGoogle, f));
+  if (cleGoogle) liste.push(fournisseurGoogle(cleGoogle, f, googleAutorise));
   return liste;
 }

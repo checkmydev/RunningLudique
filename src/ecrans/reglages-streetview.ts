@@ -12,7 +12,9 @@ import {
   lireJetonMapillary,
   ecrirePas,
   ecrirePerso,
+  imagesDuJour,
   imagesDuMois,
+  lirePlafondsGoogle,
   lireChoix,
   lireCleApi,
   lirePas,
@@ -182,9 +184,13 @@ export function monterReglagesStreetView(
   pas.value = String(lirePas(s));
   pas.onchange = () => ecrirePas(s, Number(pas.value) as PasM);
 
-  const n = imagesDuMois(s, new Date());
+  const maintenant = new Date();
+  const fr = (x: number) => x.toLocaleString('fr-BE');
+  const plafonds = lirePlafondsGoogle(s);
   hote.querySelector('[data-testid="sv-compteur"]')!.textContent =
-    `≈ ${n.toLocaleString('fr-BE')} images Google ce mois-ci (gratuit jusqu’à ${QUOTA_GRATUIT.toLocaleString('fr-BE')} / mois).`;
+    `≈ ${fr(imagesDuMois(s, maintenant))} images Google ce mois-ci, ${fr(imagesDuJour(s, maintenant))} aujourd’hui. ` +
+    `Plafonds : ${fr(plafonds.jour)} / jour et ${fr(plafonds.mois)} / mois (gratuit jusqu’à ${fr(QUOTA_GRATUIT)} / mois) ; ` +
+    'au-delà, Google n’est plus utilisé.';
 
   return {
     verifier() {

@@ -66,6 +66,9 @@ export const CLES = {
   perso: `${P}perso`,
   progression: `${P}progression`,
   compteur: `${P}compteur`,
+  compteurJour: `${P}compteur-jour`,
+  plafondJour: `${P}plafond-jour`,
+  plafondMois: `${P}plafond-mois`,
   cacheTrajet: (id: string) => `${P}cache.${id}`,
 } as const;
 
@@ -191,8 +194,45 @@ export function imagesDuMois(s: Stockage, date: Date): number {
   return c && c.mois === cleMois(date) && Number.isFinite(c.n) ? c.n : 0;
 }
 
+/** Jour calendaire local, « AAAA-MM-JJ ». */
+export function cleJour(date: Date): string {
+  return `${cleMois(date)}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+interface CompteurJour {
+  jour: string;
+  n: number;
+}
+
+/** Images demandées à Google pendant le jour de `date` (0 au changement de jour). */
+export function imagesDuJour(s: Stockage, date: Date): number {
+  const c = lireJson<CompteurJour>(s, CLES.compteurJour);
+  return c && c.jour === cleJour(date) && Number.isFinite(c.n) ? c.n : 0;
+}
+
+/** Compte `n` images Google (jour et mois) ; renvoie le total du mois. */
 export function compterImages(s: Stockage, n: number, date: Date): number {
   const total = imagesDuMois(s, date) + n;
   s.setItem(CLES.compteur, JSON.stringify({ mois: cleMois(date), n: total } satisfies Compteur));
+  const jour = imagesDuJour(s, date) + n;
+  s.setItem(CLES.compteurJour, JSON.stringify({ jour: cleJour(date), n: jour } satisfies CompteurJour));
   return total;
+}
+
+/** Plafonds d'images Google par défaut : sous la tranche gratuite (10 000 / mois). */
+export const PLAFONDS_GOOGLE = { jour: 300, mois: 9000 } as const;
+
+/** Plafonds en vigueur (surchargeables dans le stockage local, sinon valeurs par défaut). */
+export function lirePlafondsGoogle(s: Stockage): { jour: number; mois: number } {
+  const lire = (cle: string, defaut: number) => {
+    const v = Number(s.getItem(cle));
+    return Number.isInteger(v) && v > 0 ? v : defaut;
+  };
+  return { jour: lire(CLES.plafondJour, PLAFONDS_GOOGLE.jour), mois: lire(CLES.plafondMois, PLAFONDS_GOOGLE.mois) };
+}
+
+/** Peut-on encore demander une image Google aujourd'hui et ce mois-ci ? */
+export function googleSousPlafond(s: Stockage, date: Date): boolean {
+  const p = lirePlafondsGoogle(s);
+  return imagesDuJour(s, date) < p.jour && imagesDuMois(s, date) < p.mois;
 }

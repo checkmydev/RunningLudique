@@ -10,6 +10,7 @@ import {
   ErreurFournisseur,
   jetonRefuseMapillary,
   MARGE_CONTINUITE,
+  fournisseurGoogle,
   fournisseurMapillary,
   fournisseurPanoramax,
   fournisseursDisponibles,
@@ -197,11 +198,24 @@ describe('Google (optionnel)', () => {
   it('vue Static dans la direction du trajet', () => {
     expect(vueGoogle({ status: 'OK', pano_id: 'P1' }, vers(123.6), 'K')).toMatchObject({
       id: 'google:P1',
-      url: 'https://maps.googleapis.com/maps/api/streetview?size=640x640&scale=2&pano=P1&heading=124&pitch=0&fov=90&key=K',
+      url: 'https://maps.googleapis.com/maps/api/streetview?size=640x400&pano=P1&heading=124&pitch=0&fov=90&return_error_code=true&key=K',
       pano: false,
       attribution: 'Images © Google',
     });
     expect(vueGoogle({ status: 'ZERO_RESULTS' }, vers(0), 'K')).toBeNull();
+  });
+
+  it('plafond atteint : ne répond plus rien et n’appelle pas Google', async () => {
+    let appels = 0;
+    let sous = true;
+    const fo = fournisseurGoogle('K', async () => {
+      appels++;
+      return json({ status: 'OK', pano_id: 'P1' });
+    }, () => sous);
+    expect((await fo.chercher(vers(0)))?.id).toBe('google:P1');
+    sous = false;
+    expect(await fo.chercher(vers(0))).toBeNull();
+    expect(appels).toBe(1);
   });
 
   it('clé refusée ou quota : erreur définitive', () => {

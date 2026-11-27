@@ -221,6 +221,24 @@ describe('LecteurVues', () => {
     expect(contextes.slice(1).every((s) => s === 'mapillary:S1')).toBe(true);
   });
 
+  it('ne précharge pas les vues différées (Google) : image demandée à un pas de son affichage', async () => {
+    const demandees: string[] = [];
+    const { l, charges } = lecteur((n) => vue(`G${n}`, n === 0 ? 'panoramax' : 'google'), {
+      avanceImages: 4,
+      differer: (v) => v.source === 'google',
+      surRequeteImage: (v) => demandees.push(v.id),
+    });
+    l.avancer(0);
+    await stabiliser();
+    expect(charges).toEqual(['u-G0', 'u-G1']); // la vue du pas 10 est à un pas : chargée
+    expect(demandees).toEqual(['G0', 'G1']);
+    l.avancer(12);
+    await stabiliser();
+    expect(charges).toContain('u-G2');
+    expect(charges).not.toContain('u-G3');
+    expect(l.imageA(12)?.vue.id).toBe('G1');
+  });
+
   it('reprend au milieu du trajet sans chercher le début', async () => {
     const { l, cherches } = lecteur((n) => vue(`P${n}`), { avanceImages: 1, enVolMax: 1 }, 500);
     l.avancer(500);

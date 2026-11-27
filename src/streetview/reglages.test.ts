@@ -10,6 +10,9 @@ import {
   ecrireProgression,
   idTrajetPerso,
   imagesDuMois,
+  imagesDuJour,
+  googleSousPlafond,
+  lirePlafondsGoogle,
   lireCleApi,
   lireChoix,
   lirePas,
@@ -116,5 +119,33 @@ describe('compteur mensuel d’images', () => {
     const dec = new Date(2026, 11, 1);
     expect(imagesDuMois(s, dec)).toBe(0);
     expect(compterImages(s, 1, dec)).toBe(1);
+  });
+
+  it('compte aussi par jour, remis à zéro le lendemain', () => {
+    const s = stockageMemoire();
+    compterImages(s, 4, new Date(2026, 10, 27, 9));
+    compterImages(s, 1, new Date(2026, 10, 27, 20));
+    expect(imagesDuJour(s, new Date(2026, 10, 27, 23))).toBe(5);
+    expect(imagesDuJour(s, new Date(2026, 10, 28, 1))).toBe(0);
+    expect(imagesDuMois(s, new Date(2026, 10, 28, 1))).toBe(5);
+  });
+
+  it('plafonds Google : 300 par jour et 9 000 par mois par défaut', () => {
+    const s = stockageMemoire();
+    expect(lirePlafondsGoogle(s)).toEqual({ jour: 300, mois: 9000 });
+    const jour = new Date(2026, 10, 27, 10);
+    compterImages(s, 299, jour);
+    expect(googleSousPlafond(s, jour)).toBe(true);
+    compterImages(s, 1, jour);
+    expect(googleSousPlafond(s, jour)).toBe(false); // plafond du jour atteint
+    expect(googleSousPlafond(s, new Date(2026, 10, 28))).toBe(true); // le lendemain
+  });
+
+  it('plafond mensuel atteint : plus de Google jusqu’au mois suivant', () => {
+    const s = stockageMemoire({ 'running-ludique.sv.plafond-mois': '500' });
+    for (let j = 1; j <= 2; j++) compterImages(s, 250, new Date(2026, 10, j));
+    expect(googleSousPlafond(s, new Date(2026, 10, 3))).toBe(false);
+    expect(googleSousPlafond(s, new Date(2026, 11, 1))).toBe(true);
+    expect(lirePlafondsGoogle(stockageMemoire({ 'running-ludique.sv.plafond-jour': 'x' })).jour).toBe(300);
   });
 });
