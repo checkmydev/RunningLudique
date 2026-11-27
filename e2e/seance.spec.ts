@@ -11,7 +11,7 @@ test('séance simulée complète, enregistrée dans l’historique', async ({ pa
   await expect(page.getByTestId('vitesse')).toHaveText('10.0');
 
   await page.waitForTimeout(3000);
-  await page.getByTestId('terminer').click();
+  await page.getByTestId('terminer').dblclick();
   await expect(page.getByTestId('resume-distance')).not.toHaveText('0 m');
 
   await page.getByTestId('retour').click();

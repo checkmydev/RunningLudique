@@ -8,8 +8,13 @@ export function lancerApp(racine: HTMLElement, db: Base): void {
   const accueil = (): void => {
     void afficherAccueil(racine, db, (source) => {
       void afficherCourse(racine, source, async (sortie) => {
-        if (sortie.distanceM > 0) await enregistrerSortie(db, sortie);
-        afficherFin(racine, sortie, accueil);
+        let enregistree = true;
+        try {
+          if (sortie.distanceM > 0) await enregistrerSortie(db, sortie);
+        } catch {
+          enregistree = false;
+        }
+        afficherFin(racine, sortie, accueil, enregistree);
       });
     });
   };

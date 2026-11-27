@@ -42,7 +42,6 @@ export async function afficherCourse(
   let sourceActive = source;
   let actif = true;
   const nettoyages: Array<() => void> = [];
-  nettoyages.push(await garderEcranAllume());
 
   const afficherCommandesSimulees = (sim: SourceSimulee) => {
     el('commandes-simulees').innerHTML =
@@ -57,31 +56,56 @@ export async function afficherCourse(
     nettoyages.push(() => window.removeEventListener('keydown', clavier));
   };
 
+  let enReconnexion = false;
+
   const gererDeconnexion = async (src: SourceTapis) => {
+    if (enReconnexion || !actif) return;
+    enReconnexion = true;
     seance.suspendre();
+    etat = { ...etat, vitesseKmh: 0, enPause: true };
     const bandeau = el('bandeau');
     bandeau.hidden = false;
     bandeau.innerHTML =
       '<span id="message-bandeau">Reconnexion au tapis…</span> <button id="vers-simule">Finir en mode simulé</button>';
-    el('vers-simule').onclick = async () => {
+    const versSimule = el<HTMLButtonElement>('vers-simule');
+    versSimule.onclick = async () => {
+      if (versSimule.disabled || !actif) return;
+      versSimule.disabled = true;
       src.arreter();
       const sim = new SourceSimulee();
       brancher(sim);
       seance.suspendre();
       await sim.demarrer();
-      bandeau.hidden = true;
+      if (actif) bandeau.hidden = true;
     };
-    for (let essai = 0; essai < 5 && sourceActive === src && actif; essai++) {
-      if (!src.reconnecter) break;
-      try {
-        await src.reconnecter();
-        if (sourceActive === src) bandeau.hidden = true;
-        return;
-      } catch {
-        await attendre(2000);
+    let reconnecte = false;
+    try {
+      for (let essai = 0; essai < 5 && sourceActive === src && actif; essai++) {
+        if (!src.reconnecter) break;
+        try {
+          await src.reconnecter();
+          reconnecte = true;
+          break;
+        } catch {
+          await attendre(2000);
+        }
       }
+    } finally {
+      enReconnexion = false;
     }
-    if (sourceActive === src) el('message-bandeau').textContent = 'Tapis introuvable.';
+    if (sourceActive !== src || !actif) return;
+    if (reconnecte) {
+      bandeau.hidden = true;
+      return;
+    }
+    el('message-bandeau').textContent = 'Tapis introuvable.';
+    const reessayer = document.createElement('button');
+    reessayer.id = 'reessayer';
+    reessayer.textContent = 'Réessayer';
+    reessayer.onclick = () => {
+      if (actif) void gererDeconnexion(src);
+    };
+    bandeau.insertBefore(reessayer, versSimule);
   };
 
   function brancher(src: SourceTapis): void {
@@ -95,10 +119,16 @@ export async function afficherCourse(
     if (src instanceof SourceSimulee) afficherCommandesSimulees(src);
   }
   brancher(source);
+  nettoyages.push(await garderEcranAllume());
 
   const surRedim = () => monde?.redimensionner();
   window.addEventListener('resize', surRedim);
   nettoyages.push(() => window.removeEventListener('resize', surRedim));
+
+  const elVitesse = el('vitesse');
+  const elDistance = el('distance');
+  const elDuree = el('duree');
+  const elPause = el('pause');
 
   let precedent = performance.now();
   const boucle = (maintenant: number) => {
@@ -107,15 +137,18 @@ export async function afficherCourse(
     precedent = maintenant;
     monde?.mettreAJour(etat.enPause ? 0 : etat.vitesseKmh, dt);
     monde?.afficher();
-    el('vitesse').textContent = etat.vitesseKmh.toFixed(1);
-    el('distance').textContent = formaterDistance(etat.distanceM);
-    el('duree').textContent = formaterDuree(etat.dureeS);
-    el('pause').hidden = !etat.enPause;
+    elVitesse.textContent = etat.vitesseKmh.toFixed(1);
+    elDistance.textContent = formaterDistance(etat.distanceM);
+    elDuree.textContent = formaterDuree(etat.dureeS);
+    elPause.hidden = !etat.enPause;
     requestAnimationFrame(boucle);
   };
   requestAnimationFrame(boucle);
 
-  el('terminer').onclick = () => {
+  const terminer = el<HTMLButtonElement>('terminer');
+  terminer.onclick = () => {
+    if (!actif) return;
+    terminer.disabled = true;
     actif = false;
     sourceActive.arreter();
     nettoyages.forEach((f) => f());
