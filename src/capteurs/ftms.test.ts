@@ -33,4 +33,18 @@ describe('decoderTreadmillData', () => {
     expect(r.vitesseKmh).toBe(10);
     expect(r.inclinaisonPct).toBe(1);
   });
+
+  it('ignore une trame sans flags complets', () => {
+    expect(decoderTreadmillData(trame([0x0c]))).toEqual({ vitesseKmh: null, inclinaisonPct: null });
+  });
+
+  it('ignore une vitesse tronquée', () => {
+    expect(decoderTreadmillData(trame([0x0c, 0x00, 0x1a]))).toEqual({ vitesseKmh: null, inclinaisonPct: null });
+  });
+
+  it('garde la vitesse quand l’inclinaison est tronquée', () => {
+    const r = decoderTreadmillData(trame([0x08, 0x00, 0xe8, 0x03, 0x0a]));
+    expect(r.vitesseKmh).toBe(10);
+    expect(r.inclinaisonPct).toBeNull();
+  });
 });

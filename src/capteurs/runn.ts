@@ -23,8 +23,12 @@ export class RunnSource implements SourceTapis {
   private readonly surValeur = (ev: Event) => {
     const valeur = (ev.target as BluetoothRemoteGATTCharacteristic).value;
     if (!valeur) return;
-    const m = this.decoder(valeur);
-    if (m) this.ecouteurs.forEach((e) => e(m));
+    try {
+      const m = this.decoder(valeur);
+      if (m) this.ecouteurs.forEach((e) => e(m));
+    } catch {
+      // trame invalide : ignorée
+    }
   };
 
   async demarrer(): Promise<void> {
@@ -63,7 +67,10 @@ export class RunnSource implements SourceTapis {
     } catch {
       const service = await serveur.getPrimaryService(RSC);
       car = await service.getCharacteristic(RSC_MESURE);
-      this.decoder = (dv) => ({ t: Date.now(), vitesseKmh: decoderRscMesure(dv).vitesseKmh, inclinaisonPct: null });
+      this.decoder = (dv) => {
+        const d = decoderRscMesure(dv);
+        return d ? { t: Date.now(), vitesseKmh: d.vitesseKmh, inclinaisonPct: null } : null;
+      };
     }
     car.addEventListener('characteristicvaluechanged', this.surValeur);
     await car.startNotifications();
