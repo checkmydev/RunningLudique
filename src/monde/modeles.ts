@@ -65,6 +65,14 @@ export function cloner(m: Modele): THREE.Object3D {
   return clonerSquelette(m.gabarit);
 }
 
+/** Libère les squelettes d'un clone (texture des os) ; géométries et matériaux partagés sont conservés. */
+export function libererSquelettes(racine: THREE.Object3D): void {
+  racine.traverse((o) => {
+    const s = o as THREE.SkinnedMesh;
+    if (s.isSkinnedMesh) s.skeleton.dispose();
+  });
+}
+
 const chemin = (fichier: string) => `${import.meta.env.BASE_URL}modeles/${fichier}`;
 
 async function charger(): Promise<Modeles> {
@@ -107,19 +115,26 @@ async function charger(): Promise<Modeles> {
 }
 
 let enCours: Promise<Modeles | null> | null = null;
-let charges: Modeles | null = null;
 
 /**
  * Charge une seule fois tous les modèles. Renvoie null en cas d'échec (hors ligne, fichier abîmé…) :
  * le jeu garde alors ses formes simples.
  */
 export function chargerModeles(delaiMaxMs = 20_000): Promise<Modeles | null> {
-  enCours ??= Promise.race([
+  if (enCours) return enCours;
+  let minuteur: ReturnType<typeof setTimeout> | undefined;
+  enCours = Promise.race([
     charger(),
-    new Promise<never>((_, refuser) => setTimeout(() => refuser(new Error('délai dépassé')), delaiMaxMs)),
+    new Promise<never>((_, refuser) => {
+      minuteur = setTimeout(() => refuser(new Error('délai dépassé')), delaiMaxMs);
+    }),
   ]).then(
-    (m) => (charges = m),
+    (m) => {
+      clearTimeout(minuteur);
+      return m;
+    },
     (e: unknown) => {
+      clearTimeout(minuteur);
       console.warn('Modèles 3D indisponibles, formes simples utilisées :', e);
       enCours = null; // un prochain essai pourra réussir (retour du réseau)
       return null;
@@ -128,16 +143,13 @@ export function chargerModeles(delaiMaxMs = 20_000): Promise<Modeles | null> {
   return enCours;
 }
 
-/** Les modèles s'ils sont déjà chargés. */
-export function modelesCharges(): Modeles | null {
-  return charges;
-}
-
 interface OptionsJeu {
   fondu?: number;
   boucle?: boolean;
   vitesse?: number;
   debut?: number;
+  /** Relance l'animation depuis `debut` même si elle est déjà en cours. */
+  forcer?: boolean;
 }
 
 /** Petit chef d'orchestre des clips d'un modèle : fondus enchaînés, gestes ponctuels, nettoyage. */
@@ -166,11 +178,18 @@ export class Animateur {
   }
 
   /** Passe en fondu à `nom` (ne fait rien si c'est déjà l'animation courante). */
-  jouer(nom: string, { fondu = 0.2, boucle = true, vitesse = 1, debut = 0 }: OptionsJeu = {}): void {
+  jouer(nom: string, { fondu = 0.2, boucle = true, vitesse = 1, debut = 0, forcer = false }: OptionsJeu = {}): void {
     const a = this.action(nom);
     if (!a) return;
     a.timeScale = vitesse;
-    if (a === this.courante) return;
+    if (a === this.courante) {
+      if (forcer) {
+        a.reset();
+        a.time = debut;
+        a.play();
+      }
+      return;
+    }
     a.reset();
     a.time = debut;
     a.setLoop(boucle ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
@@ -185,12 +204,8 @@ export class Animateur {
   ponctuel(nom: string, ensuite: string, vitesse = 1): void {
     const a = this.action(nom);
     if (!a) return;
-    this.jouer(nom, { boucle: false, vitesse, fondu: 0.1 });
+    this.jouer(nom, { boucle: false, vitesse, fondu: 0.1, forcer: true });
     this.retour = { nom: ensuite, restantS: a.getClip().duration / vitesse - 0.1 };
-  }
-
-  get nomCourant(): string | null {
-    return this.courante?.getClip().name ?? null;
   }
 
   mettreAJour(dt: number): void {
@@ -208,7 +223,9 @@ export class Animateur {
   detruire(): void {
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.racine);
+    libererSquelettes(this.racine);
     this.actions.clear();
     this.courante = null;
+    this.retour = null;
   }
 }
