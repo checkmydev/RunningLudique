@@ -87,7 +87,7 @@ export class ModeArcade implements ModeJeu {
     this.x += (e.couloir * LARGEUR_COULOIR - this.x) * Math.min(1, dt * 12);
     const phaseSaut = e.sautRestantS > 0 ? 1 - e.sautRestantS / REGLES.dureeSautS : null;
     const y = phaseSaut !== null ? Math.pow(Math.sin(Math.PI * phaseSaut), 0.5) * HAUTEUR_SAUT : 0;
-    this.monde?.positionnerCoureur(this.x, y, phaseSaut);
+    this.monde?.positionnerCoureur(this.x, y, phaseSaut, e.couloir * LARGEUR_COULOIR);
     for (const ev of e.evenements) {
       if (ev.type === 'touche' || ev.type === 'tir') this.monde?.signalerCoureur(ev.type);
       if (ev.type === 'touche') this.manettes?.vibrer();

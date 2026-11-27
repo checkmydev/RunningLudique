@@ -59,3 +59,13 @@ button.actif { border-color: #ffd166; background: rgba(255, 209, 102, 0.25); }
   font-size: 1.8rem; font-weight: 700;
 }
 .credits { margin-top: 2rem; font-size: 0.85rem; opacity: 0.6; }
+.securite-xr {
+  position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; padding: 1rem;
+  background: rgba(27, 42, 74, 0.85);
+}
+.securite-carte {
+  max-width: 34rem; padding: 1.4rem 1.6rem; border-radius: 18px; background: var(--nuit);
+  border: 2px solid rgba(255, 255, 255, 0.25); font-size: 1.15rem; line-height: 1.5;
+}
+.securite-carte h2 { margin-top: 0; }
+.securite-boutons { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-top: 1rem; }

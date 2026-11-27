@@ -4,6 +4,8 @@ import { ManettesXR } from '../commandes/xr';
 import { chargerModeles, type Modeles } from '../monde/modeles';
 import { Monde } from '../monde/monde';
 import { obtenirMoteur } from '../monde/rendu';
+import { afficherSecurite } from '../xr/securite';
+import { modesXRDisponibles, SessionXR, type ModeXR } from '../xr/session';
 import type { ModeJeu } from '../modes/types';
 import { Seance } from '../seance/seance';
 import type { EtatSeance, Sortie } from '../seance/types';
@@ -41,6 +43,7 @@ export async function afficherCourse(
       </div>
       <div class="bandeau" id="bandeau" hidden></div>
       <div class="actions">
+        <span id="boutons-xr"></span>
         <span id="commandes-simulees"></span>
         <button id="terminer" data-testid="terminer">Terminer</button>
       </div>
@@ -51,6 +54,7 @@ export async function afficherCourse(
   const moteur = obtenirMoteur();
   if (moteur) el('scene').replaceWith(moteur.domElement);
   const manettes = moteur ? new ManettesXR(() => moteur.xr.getSession()) : null;
+  let sessionXR: SessionXR | null = null;
 
   let monde: Monde | null = null;
   let monte = false; // le mode de jeu est installé (après le chargement des modèles)
@@ -196,6 +200,7 @@ export async function afficherCourse(
     actif = false;
     sourceActive.arreter();
     nettoyages.forEach((f) => f());
+    sessionXR?.quitter(); // le retour à l'écran se fait à la fin de la session, course déjà terminée
     mode.detruire();
     monde?.detruire();
     moteur?.setAnimationLoop(null);
@@ -233,4 +238,38 @@ export async function afficherCourse(
   const surRedim = () => monde?.redimensionner();
   window.addEventListener('resize', surRedim);
   nettoyages.push(() => window.removeEventListener('resize', surRedim));
+
+  if (moteur && monde) await proposerXR(moteur, monde);
+
+  /** Boutons « VR » / « Passthrough », seulement si le navigateur sait ouvrir ces sessions (Quest). */
+  async function proposerXR(moteurXR: NonNullable<typeof moteur>, mondeXR: Monde): Promise<void> {
+    const modes = await modesXRDisponibles();
+    if (!actif || modes.length === 0) return;
+    const ecran = racine.querySelector<HTMLElement>('.course')!;
+    const session = new SessionXR(moteurXR, (m, solConnu) => {
+      ecran.dataset.xr = m ?? 'ecran';
+      if (actif) mondeXR.definirAffichage(m ?? 'ecran', solConnu);
+    });
+    sessionXR = session;
+    const libelles: Record<ModeXR, string> = { vr: 'VR', passthrough: 'Passthrough' };
+    for (const m of modes) {
+      const bouton = document.createElement('button');
+      bouton.dataset.testid = `entrer-${m}`;
+      bouton.textContent = libelles[m];
+      bouton.onclick = () =>
+        afficherSecurite(ecran, m, () => {
+          session.entrer(m).catch((e: Error) => {
+            if (!actif) return;
+            const bandeau = el('bandeau');
+            const texte = `Impossible d’entrer dans le casque : ${e.message}`;
+            bandeau.hidden = false;
+            bandeau.textContent = texte;
+            setTimeout(() => {
+              if (bandeau.textContent === texte) bandeau.hidden = true; // sauf si un autre message l'a remplacé
+            }, 5000);
+          });
+        });
+      el('boutons-xr').append(bouton);
+    }
+  }
 }
