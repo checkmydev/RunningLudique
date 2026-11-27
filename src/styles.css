@@ -35,3 +35,4 @@ dd { margin: 0; font-weight: 700; }
   background: rgba(255, 90, 54, 0.9); font-size: 1.2rem;
 }
 .actions { position: absolute; bottom: 1.2rem; right: 1.2rem; display: flex; gap: 0.6rem; }
+button.actif { border-color: #ffd166; background: rgba(255, 209, 102, 0.25); }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SourceSimulee } from './simulee';
+import { SourceSimulee, vitesseAuto } from './simulee';
 import type { MesureBrute } from './types';
 
 describe('SourceSimulee', () => {
@@ -28,5 +28,34 @@ describe('SourceSimulee', () => {
     expect(s.vitesseKmh).toBe(0);
     s.regler(7.26);
     expect(s.vitesseKmh).toBe(7.3);
+  });
+});
+
+describe('vitesseAuto', () => {
+  it('oscille entre 8 et 12 km/h sur 60 s', () => {
+    expect(vitesseAuto(0)).toBe(10);
+    expect(vitesseAuto(15)).toBe(12);
+    expect(vitesseAuto(45)).toBe(8);
+  });
+});
+
+describe('SourceSimulee en automatique', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('suit le profil automatique puis repasse en manuel au premier réglage', async () => {
+    const s = new SourceSimulee();
+    const vitesses: number[] = [];
+    s.surMesure((m) => vitesses.push(m.vitesseKmh));
+    await s.demarrer();
+    s.activerAuto(true);
+    expect(s.estAuto).toBe(true);
+    vi.advanceTimersByTime(15_000);
+    expect(vitesses.at(-1)).toBe(12);
+    s.regler(8);
+    expect(s.estAuto).toBe(false);
+    vi.advanceTimersByTime(100);
+    expect(vitesses.at(-1)).toBe(8);
+    s.arreter();
   });
 });

@@ -45,12 +45,24 @@ export async function afficherCourse(
 
   const afficherCommandesSimulees = (sim: SourceSimulee) => {
     el('commandes-simulees').innerHTML =
-      '<button id="moins" data-testid="moins">−</button><button id="plus" data-testid="plus">+</button>';
-    el('moins').onclick = () => sim.regler(sim.vitesseKmh - 0.5);
-    el('plus').onclick = () => sim.regler(sim.vitesseKmh + 0.5);
+      '<button id="moins" data-testid="moins">−</button>' +
+      '<button id="plus" data-testid="plus">+</button>' +
+      '<button id="auto" data-testid="auto">Auto</button>';
+    const boutonAuto = el('auto');
+    const majAuto = () => boutonAuto.classList.toggle('actif', sim.estAuto);
+    const regler = (kmh: number) => {
+      sim.regler(kmh);
+      majAuto();
+    };
+    el('moins').onclick = () => regler(sim.vitesseKmh - 0.5);
+    el('plus').onclick = () => regler(sim.vitesseKmh + 0.5);
+    boutonAuto.onclick = () => {
+      sim.activerAuto(!sim.estAuto);
+      majAuto();
+    };
     const clavier = (ev: KeyboardEvent) => {
-      if (ev.key === 'ArrowUp') sim.regler(sim.vitesseKmh + 0.5);
-      if (ev.key === 'ArrowDown') sim.regler(sim.vitesseKmh - 0.5);
+      if (ev.key === 'ArrowUp') regler(sim.vitesseKmh + 0.5);
+      if (ev.key === 'ArrowDown') regler(sim.vitesseKmh - 0.5);
     };
     window.addEventListener('keydown', clavier);
     nettoyages.push(() => window.removeEventListener('keydown', clavier));
