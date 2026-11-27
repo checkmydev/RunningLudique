@@ -1,0 +1,7 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "webxr"]
+  },
+  "include": [".", "../playwright.config.ts"]
+}
