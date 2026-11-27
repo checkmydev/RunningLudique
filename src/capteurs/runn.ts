@@ -1,0 +1,85 @@
+import { decoderTreadmillData } from './ftms';
+import { decoderRscMesure } from './rsc';
+import type { Ecouteur, MesureBrute, SourceTapis } from './types';
+
+const FTMS = 0x1826;
+const TREADMILL_DATA = 0x2acd;
+const RSC = 0x1814;
+const RSC_MESURE = 0x2a53;
+
+export function bluetoothDisponible(): boolean {
+  return typeof navigator !== 'undefined' && 'bluetooth' in navigator;
+}
+
+export class RunnSource implements SourceTapis {
+  readonly nom = 'Runn';
+  private appareil: BluetoothDevice | null = null;
+  private caracteristique: BluetoothRemoteGATTCharacteristic | null = null;
+  private readonly ecouteurs: Ecouteur[] = [];
+  private readonly deconnexions: Array<() => void> = [];
+  private arretVolontaire = false;
+  private decoder: (dv: DataView) => MesureBrute | null = () => null;
+
+  private readonly surValeur = (ev: Event) => {
+    const valeur = (ev.target as BluetoothRemoteGATTCharacteristic).value;
+    if (!valeur) return;
+    const m = this.decoder(valeur);
+    if (m) this.ecouteurs.forEach((e) => e(m));
+  };
+
+  async demarrer(): Promise<void> {
+    if (!bluetoothDisponible()) {
+      throw new Error('Ce navigateur ne gère pas le Bluetooth (utilise Chrome sur Android).');
+    }
+    this.appareil = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [FTMS] }, { services: [RSC] }, { namePrefix: 'RUNN' }],
+      optionalServices: [FTMS, RSC],
+    });
+    this.appareil.addEventListener('gattserverdisconnected', () => {
+      if (!this.arretVolontaire) this.deconnexions.forEach((f) => f());
+    });
+    await this.connecter();
+  }
+
+  async reconnecter(): Promise<void> {
+    await this.connecter();
+  }
+
+  private async connecter(): Promise<void> {
+    if (!this.appareil?.gatt) throw new Error('Aucun appareil sélectionné.');
+    const serveur = await this.appareil.gatt.connect();
+    this.caracteristique?.removeEventListener('characteristicvaluechanged', this.surValeur);
+
+    let car: BluetoothRemoteGATTCharacteristic;
+    try {
+      const service = await serveur.getPrimaryService(FTMS);
+      car = await service.getCharacteristic(TREADMILL_DATA);
+      this.decoder = (dv) => {
+        const d = decoderTreadmillData(dv);
+        return d.vitesseKmh === null
+          ? null
+          : { t: Date.now(), vitesseKmh: d.vitesseKmh, inclinaisonPct: d.inclinaisonPct };
+      };
+    } catch {
+      const service = await serveur.getPrimaryService(RSC);
+      car = await service.getCharacteristic(RSC_MESURE);
+      this.decoder = (dv) => ({ t: Date.now(), vitesseKmh: decoderRscMesure(dv).vitesseKmh, inclinaisonPct: null });
+    }
+    car.addEventListener('characteristicvaluechanged', this.surValeur);
+    await car.startNotifications();
+    this.caracteristique = car;
+  }
+
+  arreter(): void {
+    this.arretVolontaire = true;
+    this.appareil?.gatt?.disconnect();
+  }
+
+  surMesure(e: Ecouteur): void {
+    this.ecouteurs.push(e);
+  }
+
+  surDeconnexion(e: () => void): void {
+    this.deconnexions.push(e);
+  }
+}
