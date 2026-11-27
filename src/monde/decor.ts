@@ -23,10 +23,12 @@ interface Piece {
 /** Une sorte d'élément (arbre, rocher…), dessinée en un seul appel par morceau grâce à l'instanciation. */
 interface Sorte {
   pieces: Piece[];
-  /** Distance au chemin (min, étendue) et variation de taille (min, étendue). */
+  /** Distance au chemin (min, étendue) et variation de taille uniforme (min, étendue). */
   ecart: [number, number];
   taille: [number, number];
   poids: number;
+  /** Place propre à chaque élément de chaque morceau (sinon : `local` du morceau, taille uniforme). */
+  varier?: (alea: () => number) => THREE.Matrix4[];
 }
 
 function piecesDuModele(m: Modele): Piece[] {
@@ -43,14 +45,23 @@ function piecesDuModele(m: Modele): Piece[] {
   return pieces;
 }
 
+/** Arbres en cônes (modèles indisponibles) : seul le feuillage varie, le tronc garde sa taille. */
 function sortesSimples(): Sorte[] {
   const tronc = { geometrie: GEO_TRONC, materiau: MAT_TRONC, local: new THREE.Matrix4().makeTranslation(0, 0.5, 0) };
-  const feuillage = (i: number) => ({
-    geometrie: GEO_FEUILLAGE,
-    materiau: MATS_FEUILLAGE[i],
-    local: new THREE.Matrix4().makeTranslation(0, 1.5, 0),
-  });
-  return [0, 1].map((i) => ({ pieces: [tronc, feuillage(i)], ecart: [3.5, 15], taille: [0.8, 0.4], poids: 1 }));
+  return [0, 1].map((i) => ({
+    pieces: [tronc, { geometrie: GEO_FEUILLAGE, materiau: MATS_FEUILLAGE[i], local: new THREE.Matrix4() }],
+    ecart: [3.5, 15],
+    taille: [1, 0],
+    poids: 1,
+    varier: (alea) => {
+      const hauteur = 1.5 + alea() * 1.5;
+      const rayon = 0.8 + alea() * 0.4;
+      const feuillage = new THREE.Matrix4()
+        .makeTranslation(0, 1 + hauteur / 2, 0)
+        .multiply(new THREE.Matrix4().makeScale(rayon, hauteur, rayon));
+      return [tronc.local, feuillage];
+    },
+  }));
 }
 
 function sortesModeles(d: Modeles['decor']): Sorte[] {
@@ -74,7 +85,7 @@ function sortesModeles(d: Modeles['decor']): Sorte[] {
 interface Element {
   repere: THREE.Object3D;
   maillages: THREE.InstancedMesh[];
-  pieces: Piece[];
+  locaux: THREE.Matrix4[];
   index: number;
 }
 
@@ -83,6 +94,7 @@ export class Decor {
   /** Repères de position de tout ce qui défile (dalles et éléments). */
   private readonly mobiles: THREE.Object3D[] = [];
   private readonly elements: Element[] = [];
+  private readonly maillages: THREE.InstancedMesh[] = [];
   private readonly matrice = new THREE.Matrix4();
 
   constructor(alea: () => number = Math.random, modeles: Modeles | null = null) {
@@ -109,11 +121,17 @@ export class Decor {
       }
     }
     const matDalle = new THREE.MeshStandardMaterial({ color: 0xf3e2c3, roughness: 1 });
-    this.ajouterSorte({ pieces: [{ geometrie: GEO_DALLE, materiau: matDalle, local: new THREE.Matrix4() }], ecart: [0, 0], taille: [1, 0], poids: 0 }, dalles, false);
+    const sorteDalle: Sorte = {
+      pieces: [{ geometrie: GEO_DALLE, materiau: matDalle, local: new THREE.Matrix4() }],
+      ecart: [0, 0],
+      taille: [1, 0],
+      poids: 0,
+    };
+    this.ajouterSorte(sorteDalle, dalles.map((repere) => ({ repere, locaux: [sorteDalle.pieces[0].local] })), false);
 
     const sortes = modeles ? sortesModeles(modeles.decor) : sortesSimples();
     const poidsTotal = sortes.reduce((t, s) => t + s.poids, 0);
-    const parSorte = sortes.map(() => [] as THREE.Object3D[]);
+    const parSorte = sortes.map(() => [] as Array<{ repere: THREE.Object3D; locaux: THREE.Matrix4[] }>);
     for (let i = 0; i < NB_ELEMENTS; i++) {
       let tirage = alea() * poidsTotal;
       let k = 0;
@@ -123,45 +141,50 @@ export class Decor {
       const repere = new THREE.Object3D();
       repere.position.set(cote * (sorte.ecart[0] + alea() * sorte.ecart[1]), 0, Z_MAX - alea() * (LONGUEUR - 1));
       repere.rotation.y = alea() * Math.PI * 2;
-      const t = sorte.taille[0] + alea() * sorte.taille[1];
-      repere.scale.set(t, modeles ? t : 1.2 + alea() * 1.2, t);
-      parSorte[k].push(repere);
+      repere.scale.setScalar(sorte.taille[0] + alea() * sorte.taille[1]);
+      const locaux = sorte.varier ? sorte.varier(alea) : sorte.pieces.map((p) => p.local);
+      parSorte[k].push({ repere, locaux });
     }
     sortes.forEach((s, k) => this.ajouterSorte(s, parSorte[k], modeles !== null));
     this.mettreAJourInstances();
   }
 
-  private ajouterSorte(sorte: Sorte, reperes: THREE.Object3D[], partage: boolean): void {
-    if (reperes.length === 0) return;
+  private ajouterSorte(
+    sorte: Sorte,
+    elements: Array<{ repere: THREE.Object3D; locaux: THREE.Matrix4[] }>,
+    partage: boolean,
+  ): void {
+    if (elements.length === 0) return;
     const maillages = sorte.pieces.map((p) => {
-      const m = new THREE.InstancedMesh(p.geometrie, p.materiau, reperes.length);
+      const m = new THREE.InstancedMesh(p.geometrie, p.materiau, elements.length);
       m.frustumCulled = false; // les instances couvrent toute la bande de décor
       if (partage) m.userData[PARTAGE] = true;
       this.groupe.add(m);
+      this.maillages.push(m);
       return m;
     });
-    reperes.forEach((repere, index) => {
+    elements.forEach(({ repere, locaux }, index) => {
       this.mobiles.push(repere);
-      this.elements.push({ repere, maillages, pieces: sorte.pieces, index });
+      this.elements.push({ repere, maillages, locaux, index });
     });
   }
 
   private mettreAJourInstances(): void {
-    const vus = new Set<THREE.InstancedMesh>();
-    for (const e of this.elements) {
+    for (let i = 0; i < this.elements.length; i++) {
+      const e = this.elements[i];
       e.repere.updateMatrix();
-      e.pieces.forEach((p, i) => {
-        e.maillages[i].setMatrixAt(e.index, this.matrice.multiplyMatrices(e.repere.matrix, p.local));
-        vus.add(e.maillages[i]);
-      });
+      for (let j = 0; j < e.locaux.length; j++) {
+        e.maillages[j].setMatrixAt(e.index, this.matrice.multiplyMatrices(e.repere.matrix, e.locaux[j]));
+      }
     }
-    for (const m of vus) m.instanceMatrix.needsUpdate = true;
+    for (let i = 0; i < this.maillages.length; i++) this.maillages[i].instanceMatrix.needsUpdate = true;
   }
 
   /** Fait défiler le décor vers le coureur de `metres`. */
   avancer(metres: number): void {
     if (!Number.isFinite(metres)) return;
-    for (const o of this.mobiles) {
+    for (let i = 0; i < this.mobiles.length; i++) {
+      const o = this.mobiles[i];
       o.position.z += metres;
       while (o.position.z > Z_MAX) o.position.z -= LONGUEUR;
     }
