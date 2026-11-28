@@ -1,0 +1,1079 @@
+{
+ "id": "grand-place",
+ "nom": "Rue du Marché au Charbon (îlots Midi–Pierres et Amigo–Lombard)",
+ "origine": {
+  "lat": 50.846749791010005,
+  "lon": 4.351373840695568,
+  "altitudeDNG": 18.69
+ },
+ "repere": "x est, y haut, z sud (m) ; y = 0 au niveau de la rue à l’origine",
+ "trajet": {
+  "id": "bxl-paris",
+  "debutM": 95,
+  "finM": 255,
+  "points": [
+   [
+    50.84675,
+    4.351374,
+    0
+   ],
+   [
+    50.846741,
+    4.351349,
+    -0.03
+   ],
+   [
+    50.846732,
+    4.351324,
+    -0.03
+   ],
+   [
+    50.846724,
+    4.351299,
+    -0.03
+   ],
+   [
+    50.846715,
+    4.351274,
+    -0.03
+   ],
+   [
+    50.846707,
+    4.351249,
+    -0.03
+   ],
+   [
+    50.846698,
+    4.351224,
+    -0.02
+   ],
+   [
+    50.84669,
+    4.351199,
+    -0.01
+   ],
+   [
+    50.846685,
+    4.351171,
+    -0.04
+   ],
+   [
+    50.846681,
+    4.351144,
+    -0.11
+   ],
+   [
+    50.846673,
+    4.351118,
+    -0.16
+   ],
+   [
+    50.846664,
+    4.351093,
+    -0.23
+   ],
+   [
+    50.846656,
+    4.351068,
+    -0.31
+   ],
+   [
+    50.846647,
+    4.351043,
+    -0.32
+   ],
+   [
+    50.846639,
+    4.351018,
+    -0.34
+   ],
+   [
+    50.84663,
+    4.350992,
+    -0.35
+   ],
+   [
+    50.846622,
+    4.350967,
+    -0.37
+   ],
+   [
+    50.846613,
+    4.350942,
+    -0.42
+   ],
+   [
+    50.846605,
+    4.350917,
+    -0.44
+   ],
+   [
+    50.846596,
+    4.350892,
+    -0.49
+   ],
+   [
+    50.846588,
+    4.350867,
+    -0.57
+   ],
+   [
+    50.846579,
+    4.350842,
+    -0.58
+   ],
+   [
+    50.846571,
+    4.350817,
+    -0.61
+   ],
+   [
+    50.846562,
+    4.350791,
+    -0.63
+   ],
+   [
+    50.846554,
+    4.350766,
+    -0.68
+   ],
+   [
+    50.846545,
+    4.350741,
+    -0.76
+   ],
+   [
+    50.846537,
+    4.350716,
+    -0.79
+   ],
+   [
+    50.846528,
+    4.350691,
+    -0.81
+   ],
+   [
+    50.84652,
+    4.350666,
+    -0.93
+   ],
+   [
+    50.846512,
+    4.350641,
+    -0.96
+   ],
+   [
+    50.846503,
+    4.350616,
+    -1.01
+   ],
+   [
+    50.846495,
+    4.350591,
+    -1.05
+   ],
+   [
+    50.846486,
+    4.350565,
+    -1.07
+   ],
+   [
+    50.846478,
+    4.35054,
+    -1.07
+   ],
+   [
+    50.846469,
+    4.350515,
+    -1.07
+   ],
+   [
+    50.846461,
+    4.35049,
+    -1.07
+   ],
+   [
+    50.846452,
+    4.350465,
+    -1.05
+   ],
+   [
+    50.846444,
+    4.35044,
+    -1.05
+   ],
+   [
+    50.846435,
+    4.350415,
+    -1.06
+   ],
+   [
+    50.846427,
+    4.35039,
+    -1.11
+   ],
+   [
+    50.846418,
+    4.350364,
+    -1.13
+   ],
+   [
+    50.84641,
+    4.350339,
+    -1.15
+   ],
+   [
+    50.846402,
+    4.350314,
+    -1.16
+   ],
+   [
+    50.846393,
+    4.350288,
+    -1.16
+   ],
+   [
+    50.846385,
+    4.350263,
+    -1.16
+   ],
+   [
+    50.846377,
+    4.350238,
+    -1.16
+   ],
+   [
+    50.846369,
+    4.350212,
+    -1.17
+   ],
+   [
+    50.846361,
+    4.350187,
+    -1.18
+   ],
+   [
+    50.846353,
+    4.350162,
+    -1.17
+   ],
+   [
+    50.846344,
+    4.350136,
+    -1.16
+   ],
+   [
+    50.846336,
+    4.350111,
+    -1.14
+   ],
+   [
+    50.846328,
+    4.350085,
+    -1.15
+   ],
+   [
+    50.84632,
+    4.35006,
+    -1.14
+   ],
+   [
+    50.84632,
+    4.350032,
+    -1.15
+   ],
+   [
+    50.846321,
+    4.350003,
+    -1.17
+   ],
+   [
+    50.846326,
+    4.349976,
+    -1.2
+   ],
+   [
+    50.84633,
+    4.349948,
+    -1.26
+   ],
+   [
+    50.846337,
+    4.349922,
+    -1.29
+   ],
+   [
+    50.846331,
+    4.349902,
+    -1.34
+   ],
+   [
+    50.846316,
+    4.349887,
+    -1.32
+   ],
+   [
+    50.846301,
+    4.349872,
+    -1.32
+   ],
+   [
+    50.846285,
+    4.349858,
+    -1.28
+   ],
+   [
+    50.84627,
+    4.349843,
+    -1.27
+   ],
+   [
+    50.846254,
+    4.349828,
+    -1.27
+   ],
+   [
+    50.846239,
+    4.349813,
+    -1.29
+   ],
+   [
+    50.846224,
+    4.349799,
+    -1.29
+   ],
+   [
+    50.846208,
+    4.349784,
+    -1.3
+   ],
+   [
+    50.846193,
+    4.349769,
+    -1.34
+   ],
+   [
+    50.846177,
+    4.349755,
+    -1.35
+   ],
+   [
+    50.846162,
+    4.34974,
+    -1.37
+   ],
+   [
+    50.846147,
+    4.349725,
+    -1.38
+   ],
+   [
+    50.846131,
+    4.34971,
+    -1.39
+   ],
+   [
+    50.846116,
+    4.349696,
+    -1.39
+   ],
+   [
+    50.846099,
+    4.349685,
+    -1.39
+   ],
+   [
+    50.846083,
+    4.349673,
+    -1.39
+   ],
+   [
+    50.846068,
+    4.349658,
+    -1.42
+   ],
+   [
+    50.846053,
+    4.349643,
+    -1.43
+   ],
+   [
+    50.846042,
+    4.349626,
+    -1.43
+   ],
+   [
+    50.846052,
+    4.349603,
+    -1.43
+   ],
+   [
+    50.846062,
+    4.349579,
+    -1.43
+   ],
+   [
+    50.846072,
+    4.349556,
+    -1.43
+   ]
+  ]
+ },
+ "sol": {
+  "cadre": {
+   "x0": -223,
+   "z0": -96,
+   "largeur": 302,
+   "hauteur": 267
+  },
+  "revetements": [
+   "asphalte",
+   "paves",
+   "dalles",
+   "bordure"
+  ],
+  "tailleDetailM": {
+   "asphalte": 2,
+   "paves": 1.6,
+   "dalles": 2.4,
+   "bordure": 1.2
+  }
+ },
+ "boite": {
+  "min": [
+   -223,
+   -4.820006309892793,
+   -96
+  ],
+  "max": [
+   79,
+   94.61899369010722,
+   171
+  ]
+ },
+ "arbres": [
+  [
+   -150.59,
+   -1.82,
+   6.85
+  ],
+  [
+   -135.15,
+   -1.86,
+   9.19
+  ],
+  [
+   -131.58,
+   -1.82,
+   5.36
+  ],
+  [
+   -122.84,
+   -1.84,
+   -8.09
+  ],
+  [
+   -174.79,
+   -1.72,
+   34.09
+  ],
+  [
+   -127.95,
+   -1.71,
+   -0.69
+  ],
+  [
+   -144.97,
+   -1.68,
+   53.55
+  ],
+  [
+   -150.17,
+   -1.69,
+   49.4
+  ],
+  [
+   -154.92,
+   -1.74,
+   45.46
+  ],
+  [
+   -198.6,
+   -1.65,
+   -72.21
+  ],
+  [
+   -196.45,
+   -1.62,
+   -73.27
+  ],
+  [
+   -92.84,
+   -1.43,
+   22.5
+  ],
+  [
+   -112.28,
+   -1.33,
+   69.07
+  ],
+  [
+   -68.93,
+   -1.17,
+   -5.45
+  ],
+  [
+   -82.12,
+   -1.27,
+   3.67
+  ],
+  [
+   -95.86,
+   -1.25,
+   41.64
+  ],
+  [
+   -66.15,
+   -1.44,
+   -23.9
+  ],
+  [
+   -31.03,
+   -1.52,
+   -94.57
+  ]
+ ],
+ "bornes": [
+  [
+   52.85,
+   1.58,
+   80.67
+  ],
+  [
+   31.21,
+   0.93,
+   66.46
+  ],
+  [
+   -31.81,
+   0.13,
+   121.26
+  ],
+  [
+   9.67,
+   0.25,
+   86.77
+  ],
+  [
+   -51.39,
+   0.21,
+   140.75
+  ],
+  [
+   -211.66,
+   -1.56,
+   142.07
+  ],
+  [
+   -221.65,
+   -2.09,
+   98
+  ],
+  [
+   -151.66,
+   -1.83,
+   34.78
+  ],
+  [
+   -10.13,
+   -0.03,
+   5.24
+  ],
+  [
+   62.22,
+   5.3,
+   147.02
+  ],
+  [
+   -124.22,
+   -1.93,
+   -12.51
+  ],
+  [
+   -95.58,
+   -1.38,
+   32.28
+  ],
+  [
+   -162.61,
+   -1.14,
+   165.08
+  ],
+  [
+   -180.43,
+   -1.43,
+   154.67
+  ],
+  [
+   15.2,
+   0.23,
+   32.65
+  ],
+  [
+   -139.23,
+   -1.86,
+   7.75
+  ],
+  [
+   -200.02,
+   -1.57,
+   -83.09
+  ]
+ ],
+ "lampadaires": [],
+ "ilots": [
+  {
+   "nom": "Îlot Midi–Pierres",
+   "volumes": 25
+  },
+  {
+   "nom": "Îlot Amigo–Lombard",
+   "volumes": 13
+  }
+ ],
+ "statistiques": {
+  "facadesRue": 68,
+  "facadesPhoto": 51,
+  "murs": 1705,
+  "toits": 915
+ },
+ "attributions": {
+  "batiments": "Bâtiments : UrbIS 3D © Paradigm – Région de Bruxelles-Capitale (CC0)",
+  "toits": "Toits : orthophoto UrbIS © Paradigm (CC0)",
+  "rues": "Rues et revêtements : © contributeurs OpenStreetMap (ODbL)",
+  "photos": "Façades : photos Panoramax RaphaelPasloin (CC-BY-SA-4.0)"
+ },
+ "licenceTextures": "Textures de façade dérivées des photos Panoramax citées ci-dessous, sous CC-BY-SA-4.0",
+ "photos": [
+  {
+   "id": "020a1eb3-eb93-4ef9-8b48-26a972dac217",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=020a1eb3-eb93-4ef9-8b48-26a972dac217"
+  },
+  {
+   "id": "0e7da35b-d931-450b-9deb-ff76640dde2e",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=0e7da35b-d931-450b-9deb-ff76640dde2e"
+  },
+  {
+   "id": "141e92c3-0216-4f92-88be-3f606d6c27a4",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=141e92c3-0216-4f92-88be-3f606d6c27a4"
+  },
+  {
+   "id": "1b9e1056-672e-4df8-a71f-4efceb99dd7d",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=1b9e1056-672e-4df8-a71f-4efceb99dd7d"
+  },
+  {
+   "id": "20fbd1bc-a26d-409d-8fba-a1744fffa6a8",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2024-06-08",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=20fbd1bc-a26d-409d-8fba-a1744fffa6a8"
+  },
+  {
+   "id": "347447b9-7560-4ba6-9910-5792bda5b174",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2024-03-23",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=347447b9-7560-4ba6-9910-5792bda5b174"
+  },
+  {
+   "id": "3db88ba8-9973-48dc-8763-a6e38cc8ac40",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2024-06-08",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=3db88ba8-9973-48dc-8763-a6e38cc8ac40"
+  },
+  {
+   "id": "3ebd1b9e-0f38-465f-a9f6-58982a611519",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=3ebd1b9e-0f38-465f-a9f6-58982a611519"
+  },
+  {
+   "id": "41f5297c-eef8-4f07-856d-680a257ab2d8",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=41f5297c-eef8-4f07-856d-680a257ab2d8"
+  },
+  {
+   "id": "4489a651-8f08-495d-b97b-a4ca1bab99a1",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=4489a651-8f08-495d-b97b-a4ca1bab99a1"
+  },
+  {
+   "id": "4bccec6b-a7e3-4e34-9df1-cf29e2866bff",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2026-09-19",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=4bccec6b-a7e3-4e34-9df1-cf29e2866bff"
+  },
+  {
+   "id": "4f0b4992-19c0-49cd-8a8d-d750b2529b2f",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2026-09-19",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=4f0b4992-19c0-49cd-8a8d-d750b2529b2f"
+  },
+  {
+   "id": "52065c63-de6c-4f9a-a3c1-ac668d4f493e",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2026-09-19",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=52065c63-de6c-4f9a-a3c1-ac668d4f493e"
+  },
+  {
+   "id": "52c4e29c-5dc2-446d-9315-2a79fdb3bb04",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=52c4e29c-5dc2-446d-9315-2a79fdb3bb04"
+  },
+  {
+   "id": "53591453-d5b1-4948-a17f-85673ac46008",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2024-06-08",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=53591453-d5b1-4948-a17f-85673ac46008"
+  },
+  {
+   "id": "583d0402-90a8-471e-9a4f-674707f879ae",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=583d0402-90a8-471e-9a4f-674707f879ae"
+  },
+  {
+   "id": "6118afd9-1952-4dd0-a387-e50f89b0ab92",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2026-09-19",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=6118afd9-1952-4dd0-a387-e50f89b0ab92"
+  },
+  {
+   "id": "6210c2df-51f8-4b8c-a7f4-5a96b3cb1be9",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=6210c2df-51f8-4b8c-a7f4-5a96b3cb1be9"
+  },
+  {
+   "id": "635fa45c-fda9-407d-8491-f3948a67d571",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2026-09-19",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=635fa45c-fda9-407d-8491-f3948a67d571"
+  },
+  {
+   "id": "642f0839-1567-4bd9-a12b-01ca60178d2d",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2026-09-19",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=642f0839-1567-4bd9-a12b-01ca60178d2d"
+  },
+  {
+   "id": "654dc199-373e-47c9-a18d-0185781f6253",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2024-06-08",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=654dc199-373e-47c9-a18d-0185781f6253"
+  },
+  {
+   "id": "6b2ee183-5459-4710-8937-e45ecfdba9ff",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=6b2ee183-5459-4710-8937-e45ecfdba9ff"
+  },
+  {
+   "id": "6fd89ee8-2e34-49aa-96f4-00cf08d4836c",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2026-09-15",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=6fd89ee8-2e34-49aa-96f4-00cf08d4836c"
+  },
+  {
+   "id": "76b7ce4d-9ae4-4460-9516-41cc26e824f4",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=76b7ce4d-9ae4-4460-9516-41cc26e824f4"
+  },
+  {
+   "id": "7d518002-3220-4247-bf01-fd40efe52fde",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=7d518002-3220-4247-bf01-fd40efe52fde"
+  },
+  {
+   "id": "7fe16d80-ddbd-4539-ab13-e32ed4af5bbb",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=7fe16d80-ddbd-4539-ab13-e32ed4af5bbb"
+  },
+  {
+   "id": "8438c829-7b91-48e2-bc48-05bbd99f5085",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=8438c829-7b91-48e2-bc48-05bbd99f5085"
+  },
+  {
+   "id": "8b3392c7-59a5-476b-90c7-41ba3f6330aa",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2026-09-19",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=8b3392c7-59a5-476b-90c7-41ba3f6330aa"
+  },
+  {
+   "id": "901c4f1f-9d29-41b9-b55a-307dea53c094",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=901c4f1f-9d29-41b9-b55a-307dea53c094"
+  },
+  {
+   "id": "906e4eb0-ba4e-4cbf-8c1a-1b7e35250203",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=906e4eb0-ba4e-4cbf-8c1a-1b7e35250203"
+  },
+  {
+   "id": "9728b720-70f5-41f7-96a5-722418eb3437",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=9728b720-70f5-41f7-96a5-722418eb3437"
+  },
+  {
+   "id": "97ac5adb-257f-4678-a58e-ab41b74d0093",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2026-09-19",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=97ac5adb-257f-4678-a58e-ab41b74d0093"
+  },
+  {
+   "id": "9ba9a817-b20f-41ad-b1dd-10019dde04ee",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=9ba9a817-b20f-41ad-b1dd-10019dde04ee"
+  },
+  {
+   "id": "9c9c7dc1-96fa-4cd0-94fc-2a87d7193db7",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=9c9c7dc1-96fa-4cd0-94fc-2a87d7193db7"
+  },
+  {
+   "id": "a0c2b3c4-7251-46cf-8e5c-a2912410aa8a",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2024-06-08",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=a0c2b3c4-7251-46cf-8e5c-a2912410aa8a"
+  },
+  {
+   "id": "a7d957cd-4b29-4264-a49e-fa0266b3a685",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=a7d957cd-4b29-4264-a49e-fa0266b3a685"
+  },
+  {
+   "id": "bbd1571e-80c8-4b58-ae8d-02019bc4044e",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2026-09-15",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=bbd1571e-80c8-4b58-ae8d-02019bc4044e"
+  },
+  {
+   "id": "bbe7d39a-2b56-4385-8dac-34982dc41429",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=bbe7d39a-2b56-4385-8dac-34982dc41429"
+  },
+  {
+   "id": "c2a33144-8dc1-4263-8fa8-482780e8b257",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=c2a33144-8dc1-4263-8fa8-482780e8b257"
+  },
+  {
+   "id": "c9755eba-dbc0-4685-bf51-f0d4591018ba",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2024-06-08",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=c9755eba-dbc0-4685-bf51-f0d4591018ba"
+  },
+  {
+   "id": "cd79dd3d-f8ae-4a00-8ad0-b2e9426a81a6",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2026-09-15",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=cd79dd3d-f8ae-4a00-8ad0-b2e9426a81a6"
+  },
+  {
+   "id": "d3dea6ae-b7f0-4432-9af9-9c964b62f705",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2024-06-08",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=d3dea6ae-b7f0-4432-9af9-9c964b62f705"
+  },
+  {
+   "id": "d6fd99b5-dee3-4948-b1e9-3534aa23fd84",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=d6fd99b5-dee3-4948-b1e9-3534aa23fd84"
+  },
+  {
+   "id": "d7471148-1059-4d3a-979e-4a374f42a63a",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2026-09-19",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=d7471148-1059-4d3a-979e-4a374f42a63a"
+  },
+  {
+   "id": "d9e7668f-3eee-4865-bb9e-7e3464315560",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=d9e7668f-3eee-4865-bb9e-7e3464315560"
+  },
+  {
+   "id": "dfcfe202-25f8-4f87-86ac-1db359435cb8",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=dfcfe202-25f8-4f87-86ac-1db359435cb8"
+  },
+  {
+   "id": "e1dc3c5e-8108-4669-83d7-8e94eacd6b6e",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=e1dc3c5e-8108-4669-83d7-8e94eacd6b6e"
+  },
+  {
+   "id": "e320d345-0f6f-45c0-8ef4-e480d39af973",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=e320d345-0f6f-45c0-8ef4-e480d39af973"
+  },
+  {
+   "id": "e4df4cca-2772-4087-af36-b46771eaa3eb",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=e4df4cca-2772-4087-af36-b46771eaa3eb"
+  },
+  {
+   "id": "e6907b6d-65f0-4e08-b58b-03e89edd510d",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=e6907b6d-65f0-4e08-b58b-03e89edd510d"
+  },
+  {
+   "id": "e6b5b19e-f3af-4876-bcc0-34daf17ca559",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=e6b5b19e-f3af-4876-bcc0-34daf17ca559"
+  },
+  {
+   "id": "e6c12192-adf3-4520-ae04-c6c1c17b5acc",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=e6c12192-adf3-4520-ae04-c6c1c17b5acc"
+  },
+  {
+   "id": "ea52693e-5d25-4612-b6e5-75de7534a0c4",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=ea52693e-5d25-4612-b6e5-75de7534a0c4"
+  },
+  {
+   "id": "eb48ae0c-f975-4704-b4fe-d351989eebd5",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=eb48ae0c-f975-4704-b4fe-d351989eebd5"
+  },
+  {
+   "id": "ed43098c-9406-4d12-8c76-154c74b8c223",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2026-09-19",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=ed43098c-9406-4d12-8c76-154c74b8c223"
+  },
+  {
+   "id": "f5ea2e18-b0b9-450a-a71a-2f008140228a",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2026-09-19",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=f5ea2e18-b0b9-450a-a71a-2f008140228a"
+  },
+  {
+   "id": "f6c07fdb-7e95-44c6-a07b-880681938ffe",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=f6c07fdb-7e95-44c6-a07b-880681938ffe"
+  },
+  {
+   "id": "f9bd01a3-aae3-47ef-94e2-635113a86c26",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2024-06-08",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=f9bd01a3-aae3-47ef-94e2-635113a86c26"
+  },
+  {
+   "id": "fb5c7bca-d256-434f-ba5b-a75956cc6ff8",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2024-06-08",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=fb5c7bca-d256-434f-ba5b-a75956cc6ff8"
+  },
+  {
+   "id": "fe35b528-fe7c-4c1b-a6f1-d04f1b2173dc",
+   "auteur": "RaphaelPasloin",
+   "licence": "CC-BY-SA-4.0",
+   "date": "2025-06-05",
+   "lien": "https://api.panoramax.xyz/#focus=pic&pic=fe35b528-fe7c-4c1b-a6f1-d04f1b2173dc"
+  }
+ ]
+}
