@@ -18,7 +18,7 @@ export function rotationYDuCap(capDeg: number): number {
 }
 
 /** Vue drone : derrière et au-dessus du coureur, regard vers l'avant. */
-export const DRONE = { recul: 8, hauteur: 10, viseeAvant: 14, viseeHaut: 1 } as const;
+export const DRONE = { recul: 16, hauteur: 22, viseeAvant: 45, viseeHaut: 0 } as const;
 /** Vue coureur : à hauteur des yeux. */
 export const YEUX_M = 1.7;
 const VISEE_COUREUR_M = 20;

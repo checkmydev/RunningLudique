@@ -116,8 +116,10 @@ export class ModeVille3D implements ModeJeu {
       }
       if (this.affichage !== 'ecran') scene.definirAffichage(this.affichage, true);
       this.scene = scene;
-    } catch {
-      if (!this.detruit) this.erreur = 'Ville 3D : la scène 3D n’a pas pu démarrer. La séance continue.';
+    } catch (e) {
+      console.error('Ville 3D : échec du démarrage de la scène', e);
+      const cause = e instanceof Error ? e.message : String(e);
+      if (!this.detruit) this.erreur = `Ville 3D : la scène 3D n’a pas pu démarrer (${cause}). La séance continue.`;
     }
   }
 

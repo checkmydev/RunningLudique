@@ -33,15 +33,15 @@ const ERREURS_AVANT_ALERTE = 3;
 /** Réglages de chargement pour une tablette (et le Quest) : qualité un peu en dessous du défaut, mémoire bornée. */
 export const REGLAGES_TUILES = {
   /** Erreur d'écran visée (px) : 16 par défaut ; plus grand = moins de détails, moins de données. */
-  errorTarget: 20,
-  errorTargetXR: 28,
+  errorTarget: 6,
+  errorTargetXR: 12,
   /** Téléchargements simultanés par serveur (25 par défaut). */
-  telechargements: 10,
+  telechargements: 20,
   /** Décodages simultanés sur le fil principal (5 par défaut). */
-  decodages: 2,
+  decodages: 4,
   /** Mémoire des tuiles gardées : on décharge au-delà de `maxOctets`, jusqu'à `minOctets`. */
-  minOctets: 180 * 1024 * 1024,
-  maxOctets: 260 * 1024 * 1024,
+  minOctets: 300 * 1024 * 1024,
+  maxOctets: 450 * 1024 * 1024,
 } as const;
 
 export interface EtatVille {
