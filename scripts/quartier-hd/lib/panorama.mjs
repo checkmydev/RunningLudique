@@ -95,22 +95,42 @@ export function cielObserve(pixels, largeur, hauteur, { clarteMin = 120, gradien
 }
 
 /**
- * Ligne de ciel prévue par le modèle : pour chaque colonne, la ligne la plus haute atteinte par les points
- * du contour des toits (`points` : Float64Array x, y, z…). -1 si rien dans la colonne.
+ * Ligne de ciel prévue par le modèle : pour chaque colonne, la ligne la plus haute atteinte par les arêtes
+ * du contour des toits (`segments` : Float64Array x1, y1, z1, x2, y2, z2… — courts, ≈ 1 m, pour que leur
+ * image reste presque droite). Chaque arête est tracée colonne par colonne. -1 si rien dans la colonne.
  */
-export function cielPrevu(points, pose, largeur, hauteur) {
+export function cielPrevu(segments, pose, largeur, hauteur) {
   const res = new Float64Array(largeur).fill(Infinity);
   const o = pose.position;
-  for (let i = 0; i < points.length; i += 3) {
-    const [x, y] = anglesVersPixel(
-      anglesCamera([points[i] - o[0], points[i + 1] - o[1], points[i + 2] - o[2]], pose),
-      largeur,
-      hauteur,
-    );
-    const c = Math.floor(x) % largeur;
-    if (y < res[c]) res[c] = y;
+  const px = (i) => anglesVersPixel(anglesCamera([segments[i] - o[0], segments[i + 1] - o[1], segments[i + 2] - o[2]], pose), largeur, hauteur);
+  for (let i = 0; i < segments.length; i += 6) {
+    const [xa, ya] = px(i);
+    const [xb, yb] = px(i + 3);
+    if (Math.abs(xb - xa) > largeur / 2) continue; // arête à cheval sur le bord de l'image (derrière la caméra)
+    const [g, d] = xa <= xb ? [[xa, ya], [xb, yb]] : [[xb, yb], [xa, ya]];
+    const c0 = Math.floor(g[0]);
+    const c1 = Math.floor(d[0]);
+    for (let c = c0; c <= c1; c++) {
+      const t = c1 > c0 ? (c + 0.5 - g[0]) / Math.max(1e-9, d[0] - g[0]) : 0.5;
+      const y = g[1] + (d[1] - g[1]) * Math.max(0, Math.min(1, t));
+      const k = ((c % largeur) + largeur) % largeur;
+      if (y < res[k]) res[k] = y;
+    }
   }
   return Array.from(res, (v) => (Number.isFinite(v) ? v : -1));
+}
+
+/** Découpe une arête 3D en morceaux d'au plus `pasM` (ajoutés à `sortie`, 6 nombres par morceau). */
+export function decouperArete(p, q, pasM, sortie) {
+  const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) / pasM));
+  for (let k = 0; k < n; k++) {
+    const a = k / n;
+    const b = (k + 1) / n;
+    sortie.push(
+      p[0] + (q[0] - p[0]) * a, p[1] + (q[1] - p[1]) * a, p[2] + (q[2] - p[2]) * a,
+      p[0] + (q[0] - p[0]) * b, p[1] + (q[1] - p[1]) * b, p[2] + (q[2] - p[2]) * b,
+    );
+  }
 }
 
 /** Écart moyen (pixels, borné) entre ciel observé et prévu, sur les colonnes renseignées des deux côtés. */
@@ -130,9 +150,10 @@ export function ecartCiel(observe, prevu, plafond = 20) {
  * qui minimise l'écart entre ciel observé et ciel prévu. `cout(pose)` est fourni par l'appelant.
  * Rend { pose, cout }.
  */
-export function recaler(poseInitiale, cout, { bornesM = 6, bornesCap = 10, bornesH = [1.0, 3.2], bornesAngle = 6, iterations = 6 } = {}) {
-  const p0 = poseInitiale;
-  let meilleure = { ...p0, position: [...p0.position] };
+export function recaler(poseInitiale, cout, { bornesM = 6, bornesCap = 10, bornesH = [1.0, 3.2], bornesAngle = 6, iterations = 6, origine = null } = {}) {
+  // bornes autour de la pose d'origine (GPS) ; la descente part de la pose initiale
+  const p0 = origine ?? poseInitiale;
+  let meilleure = { ...poseInitiale, position: [...poseInitiale.position] };
   let meilleurCout = cout(meilleure);
   const pas = { dx: 1.5, dz: 1.5, cap: 3, h: 0.4, tangage: 1.5, roulis: 1.5 };
   const appliquer = (pose, cle, delta) => {

@@ -72,7 +72,7 @@ describe('projection d’un point dans une photo 360° équirectangulaire', () =
 describe('recalage sur la ligne de ciel', () => {
   // rue est-ouest entre deux rangées de bâtiments de 15 m (au nord, z = −5) et de 10 m (au sud, z = +6)
   const contour = [];
-  for (let x = -60; x <= 60; x += 0.3) contour.push(x, 15, -5, x, 10, 6);
+  for (let x = -60; x < 60; x += 1) contour.push(x, 15, -5, x + 1, 15, -5, x, 10, 6, x + 1, 10, 6);
   const points = new Float64Array(contour);
   const l = 720;
   const h = 360;
