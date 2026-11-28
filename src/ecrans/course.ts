@@ -173,6 +173,11 @@ export async function afficherCourse(
   const elDuree = el('duree');
   const elPause = el('pause');
 
+  const afficherScene = () => {
+    if (monde) monde.afficher();
+    else if (moteur) mode.afficher?.();
+  };
+
   let precedent = performance.now();
   const boucle = (maintenant: number) => {
     if (!actif) return;
@@ -180,7 +185,7 @@ export async function afficherCourse(
     const dt = Math.max(0, Math.min(0.1, (maintenant - precedent) / 1000));
     precedent = maintenant;
     if (masqueParCasque) {
-      if (monte) monde?.afficher();
+      if (monte) afficherScene();
       return;
     }
     const xr = manettes?.sonder(dt);
@@ -193,7 +198,7 @@ export async function afficherCourse(
       monde?.hud.seance(etat);
       monde?.mettreAJour(etat.enPause ? 0 : etat.vitesseKmh, dt);
       mode.image(dt, etat);
-      monde?.afficher();
+      afficherScene();
     }
     elVitesse.textContent = etat.vitesseKmh.toFixed(1);
     elDistance.textContent = formaterDistance(etat.distanceM);
@@ -238,25 +243,38 @@ export async function afficherCourse(
   }
   if (!actif) return; // terminée pendant le chargement
 
-  if (moteur) {
+  // Un mode à scène propre (Ville en 3D) dessine lui-même avec le moteur : pas de monde à couloirs.
+  if (moteur && !mode.scenePropre) {
     try {
       monde = new Monde(moteur, modeles);
     } catch {
       monde = null; // WebGL refusé : la séance continue sans 3D
     }
   }
-  mode.monter(racine.querySelector<HTMLElement>('.course')!, monde, manettes);
+  const scenePropre = moteur && mode.scenePropre ? { moteur, modeles } : null;
+  mode.monter(racine.querySelector<HTMLElement>('.course')!, monde, manettes, scenePropre);
   monte = true;
 
-  const surRedim = () => monde?.redimensionner();
+  const surRedim = () => {
+    monde?.redimensionner();
+    if (scenePropre) mode.redimensionner?.();
+  };
   window.addEventListener('resize', surRedim);
   nettoyages.push(() => window.removeEventListener('resize', surRedim));
 
   if (moteur && monde) await proposerXR(moteur, monde);
+  else if (scenePropre && mode.definirAffichage && mode.modesXR?.length) {
+    const definir = mode.definirAffichage.bind(mode);
+    await proposerXR(scenePropre.moteur, { definirAffichage: definir }, mode.modesXR);
+  }
 
   /** Boutons « VR » / « Passthrough », seulement si le navigateur sait ouvrir ces sessions (Quest). */
-  async function proposerXR(moteurXR: NonNullable<typeof moteur>, mondeXR: Monde): Promise<void> {
-    const modes = await modesXRDisponibles();
+  async function proposerXR(
+    moteurXR: NonNullable<typeof moteur>,
+    mondeXR: Pick<Monde, 'definirAffichage'>,
+    permis?: readonly ModeXR[],
+  ): Promise<void> {
+    const modes = (await modesXRDisponibles()).filter((m) => !permis || permis.includes(m));
     if (!actif || modes.length === 0) return;
     const ecran = racine.querySelector<HTMLElement>('.course')!;
     const session = new SessionXR(
