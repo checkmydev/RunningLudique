@@ -90,6 +90,7 @@ button.actif { border-color: #ffd166; background: rgba(255, 209, 102, 0.25); }
 }
 .sv-reglages select option { color: #000; }
 .sv-ligne input, .sv-ligne select { flex: 1 1 12rem; }
+.sv-trajet-choix { display: contents; }
 .sv-perso { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .sv-perso[hidden] { display: none; }
 .sv-perso input { flex: 1 1 10rem; }
@@ -130,3 +131,12 @@ button.actif { border-color: #ffd166; background: rgba(255, 209, 102, 0.25); }
   position: absolute; left: 50%; bottom: 6.5rem; transform: translateX(-50%); max-width: calc(100% - 2rem);
   padding: 0.6rem 1rem; border-radius: 12px; background: rgba(27, 42, 74, 0.85); font-size: 1.1rem; text-align: center;
 }
+
+/* --- Mode Ville en 3D ---------------------------------------------------------------------- */
+.v3d-vues { border: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: 1.1rem; }
+.v3d-vues legend { padding: 0; margin-bottom: 0.3rem; }
+.v3d-vues label { display: flex; align-items: center; gap: 0.4rem; }
+.v3d-vues input { width: 1.3rem; height: 1.3rem; }
+.v3d-credits { overflow-wrap: anywhere; }
+/* Attribution Google exigée sur les tuiles 3D : en texte, bien lisible. */
+.v3d-google { font-weight: 700; letter-spacing: 0.02em; }

@@ -1,5 +1,6 @@
 import { modeParDefaut } from './mode-defaut';
 import { monterReglagesStreetView } from './reglages-streetview';
+import { monterReglagesVille3D } from './reglages-ville3d';
 import { stockageStreetView } from '../streetview/reglages';
 import { bluetoothDisponible, RunnSource } from '../capteurs/runn';
 import { autoParDefaut, SourceSimulee } from '../capteurs/simulee';
@@ -23,8 +24,10 @@ export async function afficherAccueil(
         <button class="mode" data-mode="libre" data-testid="mode-libre">Course libre</button>
         <button class="mode" data-mode="arcade" data-testid="mode-arcade">Arcade<br /><small>couloirs, sauts, tirs, boss</small></button>
         <button class="mode" data-mode="streetview" data-testid="mode-streetview">Street View<br /><small>courir dans les vraies rues</small></button>
+        <button class="mode" data-mode="ville3d" data-testid="mode-ville3d">Ville en 3D<br /><small>prototype · Google 3D via Cesium ion</small></button>
       </div>
       <div id="sv-reglages-hote" hidden></div>
+      <div id="v3d-reglages-hote" hidden></div>
       <div class="boutons">
         <button class="principal" id="runn" data-testid="demarrer-runn" ${bt ? '' : 'disabled'}>Connecter le Runn et courir</button>
         <button id="simule" data-testid="demarrer-simule">Mode simulé</button>
@@ -39,7 +42,7 @@ export async function afficherAccueil(
             `<li>${new Date(s.date).toLocaleDateString('fr-BE')} — ${formaterDistance(s.distanceM)} en ${formaterDuree(s.dureeS)}${s.resultat ? ` — ${echapper(libelleResultat(s.resultat))}` : ''}</li>`,
         )
         .join('')}</ul>
-      <p class="credits">Modèles 3D : Quaternius (CC0)</p>
+      <p class="credits">Modèles 3D : Quaternius (CC0) · Ville en 3D : Google, © Cesium ion</p>
     </main>`;
 
   const CLE_MODE = 'running-ludique.mode';
@@ -53,9 +56,15 @@ export async function afficherAccueil(
   const boutonsMode = racine.querySelectorAll<HTMLButtonElement>('.mode');
   const hoteSV = racine.querySelector<HTMLElement>('#sv-reglages-hote')!;
   const reglagesSV = monterReglagesStreetView(hoteSV, stockageStreetView());
+  const hoteV3D = racine.querySelector<HTMLElement>('#v3d-reglages-hote')!;
+  const reglagesV3D = monterReglagesVille3D(hoteV3D, stockageStreetView());
   const marquerMode = () => {
     boutonsMode.forEach((b) => b.classList.toggle('actif', b.dataset.mode === modeChoisi));
     hoteSV.hidden = modeChoisi !== 'streetview';
+    hoteV3D.hidden = modeChoisi !== 'ville3d';
+    // trajet et progression communs aux deux modes : le panneau affiché relit le stockage
+    if (modeChoisi === 'streetview') reglagesSV.rafraichir();
+    if (modeChoisi === 'ville3d') reglagesV3D.rafraichir();
   };
   marquerMode();
   boutonsMode.forEach((b) => {
@@ -73,7 +82,8 @@ export async function afficherAccueil(
   const erreur = racine.querySelector<HTMLElement>('#erreur')!;
   /** Le mode choisi peut-il démarrer ? Sinon, explique ce qui manque. */
   const pret = (): boolean => {
-    const manque = modeChoisi === 'streetview' ? reglagesSV.verifier() : null;
+    const manque =
+      modeChoisi === 'streetview' ? reglagesSV.verifier() : modeChoisi === 'ville3d' ? reglagesV3D.verifier() : null;
     if (manque) {
       erreur.hidden = false;
       erreur.textContent = manque;

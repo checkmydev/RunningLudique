@@ -1,33 +1,19 @@
 import {
-  calculerTrajetPerso,
-  idTrajetChoisi,
-  lireTrajetCache,
-  nomTrajet,
-} from '../streetview/itineraire';
-import {
-  ecrireChoix,
   ecrireCleApi,
   ecrireJetonMapillary,
   jetonMapillaryPlausible,
   lireJetonMapillary,
   ecrirePas,
-  ecrirePerso,
   imagesDuJour,
   imagesDuMois,
   lirePlafondsGoogle,
-  lireChoix,
   lireCleApi,
   lirePas,
-  lirePerso,
-  lireProgression,
   PAS_POSSIBLES,
-  recommencerTrajet,
-  trajetTermine,
   type PasM,
   type Stockage,
 } from '../streetview/reglages';
-import { Polyligne } from '../streetview/geo';
-import { echapper, formaterKm } from './format';
+import { monterChoixTrajet } from './choix-trajet';
 
 type Fetch = (url: string) => Promise<Response>;
 
@@ -42,8 +28,7 @@ export function monterReglagesStreetView(
   hote: HTMLElement,
   s: Stockage,
   f: Fetch = (url) => fetch(url),
-): { verifier(): string | null } {
-  const perso = lirePerso(s);
+): { verifier(): string | null; rafraichir(): void } {
   hote.innerHTML = `
     <section class="sv-reglages" data-testid="sv-reglages">
       <h2>Réglages Street View</h2>
@@ -81,34 +66,13 @@ export function monterReglagesStreetView(
           <li>Colle la clé ci-dessus : elle reste sur cet appareil, jamais envoyée ailleurs qu’à Google.</li>
         </ol>
       </details>
-      <label class="sv-ligne">Trajet
-        <select id="sv-choix" data-testid="sv-choix">
-          <option value="bxl-paris">Bruxelles (Grand-Place) → Paris (Notre-Dame)</option>
-          <option value="perso">Trajet perso…</option>
-        </select>
-      </label>
-      <div class="sv-perso" id="sv-perso">
-        <input id="sv-depart" data-testid="sv-depart" placeholder="Départ (ex. Namur)" value="${echapper(perso.depart)}" />
-        <input id="sv-arrivee" data-testid="sv-arrivee" placeholder="Arrivée (ex. Dinant)" value="${echapper(perso.arrivee)}" />
-        <button id="sv-calculer" data-testid="sv-calculer">Calculer le trajet</button>
-      </div>
-      <ul class="sv-lieux" id="sv-lieux" data-testid="sv-lieux" hidden>
-        <li>Départ : <span id="sv-lieu-depart"></span></li>
-        <li>Arrivée : <span id="sv-lieu-arrivee"></span></li>
-      </ul>
-      <p class="sv-note" id="sv-info-trajet" data-testid="sv-info-trajet"></p>
-      <button id="sv-recommencer" data-testid="sv-recommencer">Recommencer le trajet</button>
+      <div class="sv-trajet-choix" id="sv-trajet-hote"></div>
       <label class="sv-ligne">Une image tous les
         <select id="sv-pas" data-testid="sv-pas">${PAS_POSSIBLES.map((p) => `<option value="${p}">${p} m</option>`).join('')}</select>
       </label>
     </section>`;
   const q = <T extends HTMLElement = HTMLElement>(id: string) => hote.querySelector<T>(`#${id}`)!;
   const champCle = q<HTMLInputElement>('sv-cle');
-  const choix = q<HTMLSelectElement>('sv-choix');
-  const depart = q<HTMLInputElement>('sv-depart');
-  const arrivee = q<HTMLInputElement>('sv-arrivee');
-  const calculer = q<HTMLButtonElement>('sv-calculer');
-  const info = q('sv-info-trajet');
   const pas = q<HTMLSelectElement>('sv-pas');
 
   const champMapillary = q<HTMLInputElement>('sv-mapillary');
@@ -138,65 +102,7 @@ export function monterReglagesStreetView(
   };
   majCle();
 
-  const persoSaisi = () => ({ depart: depart.value, arrivee: arrivee.value });
-  const majTrajet = () => {
-    const c = choix.value === 'perso' ? 'perso' : 'bxl-paris';
-    q('sv-perso').hidden = c !== 'perso';
-    const id = idTrajetChoisi(c, persoSaisi());
-    const fait = lireProgression(s, id);
-    const t = lireTrajetCache(s, id);
-    // lieux réellement trouvés par le géocodage (texte brut, jamais interprété comme HTML)
-    const lieux = c === 'perso' && t?.lieuDepart && t.lieuArrivee;
-    q('sv-lieux').hidden = !lieux;
-    q('sv-lieu-depart').textContent = lieux ? t.lieuDepart! : '';
-    q('sv-lieu-arrivee').textContent = lieux ? t.lieuArrivee! : '';
-    const boutonRecommencer = q<HTMLButtonElement>('sv-recommencer');
-    boutonRecommencer.classList.remove('principal');
-    if (t) {
-      const total = new Polyligne(t.points).longueurM;
-      if (trajetTermine(fait, total)) {
-        info.textContent = `${nomTrajet(t)} : Trajet terminé — Recommencer ?`;
-        boutonRecommencer.classList.add('principal');
-      } else {
-        info.textContent = `${nomTrajet(t)} : ${formaterKm(Math.min(fait, total))} / ${formaterKm(total)} km`;
-      }
-    } else if (c === 'perso') {
-      info.textContent = 'Trajet à calculer (OpenStreetMap).';
-    } else {
-      info.textContent = fait ? `${formaterKm(fait)} km parcourus` : 'Trajet calculé au premier départ (OpenStreetMap).';
-    }
-    q<HTMLButtonElement>('sv-recommencer').disabled = fait === 0;
-  };
-  choix.value = lireChoix(s);
-  choix.onchange = () => {
-    ecrireChoix(s, choix.value === 'perso' ? 'perso' : 'bxl-paris');
-    majTrajet();
-  };
-  const surSaisie = () => {
-    ecrirePerso(s, persoSaisi());
-    majTrajet();
-  };
-  depart.oninput = surSaisie;
-  arrivee.oninput = surSaisie;
-  calculer.onclick = async () => {
-    if (calculer.disabled) return;
-    calculer.disabled = true; // un seul calcul à la fois (règles d'usage de Nominatim)
-    info.textContent = 'Recherche des lieux et de l’itinéraire…';
-    try {
-      await calculerTrajetPerso(s, persoSaisi(), f);
-      majTrajet();
-    } catch (e) {
-      info.textContent = (e as Error).message;
-    } finally {
-      calculer.disabled = false;
-    }
-  };
-  q('sv-recommencer').onclick = () => {
-    if (!confirm('Recommencer ce trajet depuis le départ ?')) return;
-    recommencerTrajet(s, idTrajetChoisi(choix.value === 'perso' ? 'perso' : 'bxl-paris', persoSaisi()));
-    majTrajet();
-  };
-  majTrajet();
+  const trajet = monterChoixTrajet(q('sv-trajet-hote'), s, f, 'sv');
 
   pas.value = String(lirePas(s));
   pas.onchange = () => ecrirePas(s, Number(pas.value) as PasM);
@@ -210,11 +116,7 @@ export function monterReglagesStreetView(
     'au-delà, Google n’est plus utilisé.';
 
   return {
-    verifier() {
-      if (lireChoix(s) === 'perso' && !lireTrajetCache(s, idTrajetChoisi('perso', lirePerso(s)))) {
-        return 'Street View : calcule d’abord ton trajet perso.';
-      }
-      return null;
-    },
+    verifier: () => trajet.verifier('Street View'),
+    rafraichir: () => trajet.rafraichir(),
   };
 }
