@@ -4,7 +4,7 @@ export default defineConfig({
   base: './',
   css: { postcss: {} },
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'scripts/**/*.test.mjs'],
     environment: 'node',
   },
 });

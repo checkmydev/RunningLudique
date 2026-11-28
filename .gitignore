@@ -5,3 +5,6 @@ playwright-report/
 
 # Packs 3D bruts téléchargés (on ne versionne que les modèles retenus, dans public/modeles)
 modeles-source/
+
+# Données brutes du pipeline « Quartier HD » (UrbIS, OSM, photos Panoramax) : on ne versionne que le résultat (public/quartiers)
+donnees-source/quartier-hd/
