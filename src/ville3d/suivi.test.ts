@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   ajusterLevee,
+  ECARTS_SONDES_SOL,
+  solLePlusBas,
   autreVue,
   coureurVisible,
   departRayon,
@@ -218,5 +220,23 @@ describe('vue première personne', () => {
   it('bascule entre les deux vues', () => {
     expect(autreVue('drone')).toBe('coureur');
     expect(autreVue('coureur')).toBe('drone');
+  });
+});
+
+describe('sol sous les arbres', () => {
+  it('garde l’impact le plus bas de tous les rayons (la chaussée, pas la cime)', () => {
+    // rayon central : cime à 72 m puis rien ; rayon latéral : chaussée à 61 m
+    expect(solLePlusBas([[72], [72.5, 64], [61], []])).toBe(61);
+  });
+
+  it('aucun impact : null', () => {
+    expect(solLePlusBas([[], []])).toBeNull();
+    expect(solLePlusBas([])).toBeNull();
+  });
+
+  it('cinq sondes : le centre et quatre points autour, à 3 m', () => {
+    expect(ECARTS_SONDES_SOL).toHaveLength(5);
+    expect(ECARTS_SONDES_SOL[0]).toEqual({ x: 0, z: 0 });
+    for (const e of ECARTS_SONDES_SOL.slice(1)) expect(Math.hypot(e.x, e.z)).toBeCloseTo(3);
   });
 });

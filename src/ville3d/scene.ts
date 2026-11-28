@@ -14,12 +14,14 @@ import {
   ajusterLevee,
   coureurVisible,
   departRayon,
+  ECARTS_SONDES_SOL,
   LEVEE_SANS_SOL_M,
   lisserCap,
   poseCamera,
   rapprocher,
   rotationYDuCap,
   SolLisse,
+  solLePlusBas,
   type VueVille,
 } from './suivi';
 
@@ -187,8 +189,8 @@ export class SceneVille {
 
     this.joueur.add(this.cameraXR, this.hud.objet);
     this.scene.add(this.joueur);
-    // arrêt au premier impact (option reconnue par 3d-tiles-renderer)
-    (this.raycaster as THREE.Raycaster & { firstHitOnly?: boolean }).firstHitOnly = true;
+    // occultation : arrêt au premier impact (option reconnue par 3d-tiles-renderer) ; le sol, lui, veut
+    // tous les impacts le long du rayon pour garder le plus bas (sinon on reste perché sur les arbres)
     (this.rayonVue as THREE.Raycaster & { firstHitOnly?: boolean }).firstHitOnly = true;
     this.raycaster.ray.direction.set(0, -1, 0);
 
@@ -491,16 +493,20 @@ export class SceneVille {
   private sonderSol(p: Vec3): number | null {
     if (!this.tiles || !this.tiles.root) return null;
     const depart = departRayon(this.sol);
-    this.raycaster.ray.origin.set(p.x, depart, p.z);
     this.raycaster.far = depart - this.sol.hauteur + 1000;
-    const touches: THREE.Intersection[] = [];
+    const impacts: number[][] = [];
     try {
-      // le groupe des tuiles délègue au moteur de tuiles (tuiles actives seulement)
-      this.raycaster.intersectObject(this.tiles.group, false, touches);
+      for (const e of ECARTS_SONDES_SOL) {
+        this.raycaster.ray.origin.set(p.x + e.x, depart, p.z + e.z);
+        const touches: THREE.Intersection[] = [];
+        // le groupe des tuiles délègue au moteur de tuiles (tuiles actives seulement)
+        this.raycaster.intersectObject(this.tiles.group, false, touches);
+        impacts.push(touches.map((t) => t.point.y));
+      }
     } catch {
       return null;
     }
-    return touches.length ? touches[0].point.y : null;
+    return solLePlusBas(impacts);
   }
 
   /** Un bâtiment (tuile chargée) coupe-t-il la ligne entre le haut du coureur et la caméra ? */

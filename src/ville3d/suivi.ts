@@ -158,3 +158,22 @@ export function coureurVisible(vue: VueVille, affichage: string): boolean {
 export function autreVue(vue: VueVille): VueVille {
   return vue === 'drone' ? 'coureur' : 'drone';
 }
+
+/**
+ * Points où l'on sonde le sol autour du coureur (m, repère local) : sous lui et à 3 m de part et d'autre.
+ * Sous un arbre, le rayon central touche la cime ; les rayons voisins trouvent la chaussée à côté.
+ */
+export const ECARTS_SONDES_SOL: ReadonlyArray<{ x: number; z: number }> = [
+  { x: 0, z: 0 },
+  { x: 3, z: 0 },
+  { x: -3, z: 0 },
+  { x: 0, z: 3 },
+  { x: 0, z: -3 },
+];
+
+/** Sol = l'impact le plus bas parmi tous les rayons (cimes d'arbres et auvents ignorés), null si aucun. */
+export function solLePlusBas(impactsParRayon: ReadonlyArray<ReadonlyArray<number>>): number | null {
+  let bas = Infinity;
+  for (const impacts of impactsParRayon) for (const y of impacts) if (y < bas) bas = y;
+  return Number.isFinite(bas) ? bas : null;
+}
