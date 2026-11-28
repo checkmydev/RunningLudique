@@ -25,6 +25,7 @@ export async function afficherAccueil(
         <button class="mode" data-mode="arcade" data-testid="mode-arcade">Arcade<br /><small>couloirs, sauts, tirs, boss</small></button>
         <button class="mode" data-mode="streetview" data-testid="mode-streetview">Street View<br /><small>courir dans les vraies rues</small></button>
         <button class="mode" data-mode="ville3d" data-testid="mode-ville3d">Ville en 3D<br /><small>prototype · Google 3D via Cesium ion</small></button>
+        <button class="mode" data-mode="quartierhd" data-testid="mode-quartierhd">Quartier HD (démo)<br /><small>2 îlots près de la Grand-Place · données ouvertes</small></button>
       </div>
       <div id="sv-reglages-hote" hidden></div>
       <div id="v3d-reglages-hote" hidden></div>
@@ -42,7 +43,7 @@ export async function afficherAccueil(
             `<li>${new Date(s.date).toLocaleDateString('fr-BE')} — ${formaterDistance(s.distanceM)} en ${formaterDuree(s.dureeS)}${s.resultat ? ` — ${echapper(libelleResultat(s.resultat))}` : ''}</li>`,
         )
         .join('')}</ul>
-      <p class="credits">Modèles 3D : Quaternius (CC0) · Ville en 3D : Google, © Cesium ion</p>
+      <p class="credits">Modèles 3D : Quaternius (CC0) · Ville en 3D : Google, © Cesium ion · Quartier HD : UrbIS © Paradigm (CC0), © contributeurs OpenStreetMap, photos Panoramax (CC BY-SA)</p>
     </main>`;
 
   const CLE_MODE = 'running-ludique.mode';

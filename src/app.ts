@@ -5,6 +5,7 @@ import type { Base } from './stockage/base';
 import { ModeArcade } from './modes/arcade';
 import { ModeLibre } from './modes/libre';
 import { ModeStreetView } from './modes/streetview';
+import { ModeQuartierHD } from './modes/quartierhd';
 import { ModeVille3D } from './modes/ville3d';
 import type { ModeJeu } from './modes/types';
 import type { IdMode } from './seance/types';
@@ -15,6 +16,7 @@ const creerMode = (id: IdMode): ModeJeu => {
   if (id === 'arcade') return new ModeArcade();
   if (id === 'streetview') return new ModeStreetView(stockageStreetView());
   if (id === 'ville3d') return new ModeVille3D(stockageStreetView());
+  if (id === 'quartierhd') return new ModeQuartierHD(stockageStreetView());
   return new ModeLibre();
 };
 

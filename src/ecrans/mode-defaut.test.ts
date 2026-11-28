@@ -10,6 +10,7 @@ describe('modeParDefaut', () => {
     expect(modeParDefaut('libre', QUEST)).toBe('libre');
     expect(modeParDefaut('streetview', TABLETTE)).toBe('streetview');
     expect(modeParDefaut('ville3d', QUEST)).toBe('ville3d');
+    expect(modeParDefaut('quartierhd', TABLETTE)).toBe('quartierhd');
   });
 
   it('propose l’Arcade sur le Quest à la première visite (la course libre n’y a rien à faire)', () => {

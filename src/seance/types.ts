@@ -1,6 +1,6 @@
 import type { ResultatArcade } from '../jeu/arcade/types';
 
-export type IdMode = 'libre' | 'arcade' | 'streetview' | 'ville3d';
+export type IdMode = 'libre' | 'arcade' | 'streetview' | 'ville3d' | 'quartierhd';
 
 /** Bilan d'une séance Street View : avancée sur le trajet suivi. */
 export interface ResultatStreetView {
