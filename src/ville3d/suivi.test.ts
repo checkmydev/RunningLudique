@@ -1,9 +1,12 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
+  ajusterLevee,
   departRayon,
   directionCap,
   DRONE,
   ecartAngle,
+  LEVEE_OCCULTATION_M,
   lisserCap,
   poseCamera,
   rapprocher,
@@ -40,7 +43,7 @@ describe('directionCap', () => {
 describe('poseCamera', () => {
   const p = { x: 10, y: 50, z: -20 };
 
-  it('vue drone : 8 m derrière, 10 m au-dessus, regard vers l’avant', () => {
+  it('vue drone : juste derrière, haut au-dessus, regard plongeant vers l’avant', () => {
     const { position, cible } = poseCamera(p, 90, 'drone'); // vers l'est
     expect(position.x).toBeCloseTo(10 - DRONE.recul);
     expect(position.y).toBeCloseTo(50 + DRONE.hauteur);
@@ -61,6 +64,35 @@ describe('poseCamera', () => {
     expect(cible.y).toBeCloseTo(position.y);
     expect(cible.z).toBeGreaterThan(position.z);
   });
+
+  it('vue drone plongeante : la caméra est bien plus haute que reculée, la visée reste proche du coureur', () => {
+    expect(DRONE.hauteur).toBeGreaterThanOrEqual(2 * DRONE.recul);
+    expect(DRONE.viseeAvant).toBeLessThanOrEqual(15);
+  });
+
+  // FOV de l'appli : 75° en portrait, 60° en paysage (voir SceneVille.redimensionner)
+  for (const [nom, fov, aspect] of [
+    ['portrait', 75, 800 / 1280],
+    ['paysage', 60, 1280 / 800],
+  ] as const) {
+    for (const cap of [0, 90, 225]) {
+      it(`vue drone (${nom}, cap ${cap}°) : le coureur est dans le tiers bas de l'image, centré`, () => {
+        const { position, cible } = poseCamera(p, cap, 'drone');
+        const cam = new THREE.PerspectiveCamera(fov, aspect, 0.3, 4000);
+        cam.position.set(position.x, position.y, position.z);
+        cam.lookAt(cible.x, cible.y, cible.z);
+        cam.updateMatrixWorld();
+        // pieds, milieu et tête du coureur (agrandi ×1,5 en vue drone : ~2,6 m)
+        for (const h of [0, 1.3, 2.6]) {
+          const ndc = new THREE.Vector3(p.x, p.y + h, p.z).project(cam);
+          expect(ndc.y).toBeGreaterThan(-0.8);
+          expect(ndc.y).toBeLessThan(-0.1);
+          expect(Math.abs(ndc.x)).toBeLessThan(0.5);
+          expect(ndc.z).toBeLessThan(1); // devant la caméra, dans le frustum
+        }
+      });
+    }
+  }
 
   it('levée tant que le sol est inconnu', () => {
     expect(poseCamera(p, 0, 'drone', 60).position.y).toBeCloseTo(50 + DRONE.hauteur + 60);
@@ -149,5 +181,26 @@ describe('SolLisse', () => {
     expect(departRayon(s)).toBe(80 + RAYON_AU_DESSUS_M);
     s.mesurer(null, SOL_PERDU_S + 0.1);
     expect(departRayon(s)).toBe(80 + RAYON_HAUT_M);
+  });
+});
+
+describe('ajusterLevee', () => {
+  it('monte en douceur vers la levée maximale quand un bâtiment cache le coureur', () => {
+    let l = 0;
+    l = ajusterLevee(l, true, 0.25);
+    expect(l).toBeGreaterThan(0);
+    expect(l).toBeLessThan(LEVEE_OCCULTATION_M);
+    for (let i = 0; i < 40; i++) l = ajusterLevee(l, true, 0.25);
+    expect(l).toBeCloseTo(LEVEE_OCCULTATION_M, 1);
+  });
+
+  it('redescend quand la vue est dégagée, sans jamais dépasser les bornes', () => {
+    let l = LEVEE_OCCULTATION_M;
+    for (let i = 0; i < 40; i++) {
+      l = ajusterLevee(l, false, 0.25);
+      expect(l).toBeGreaterThanOrEqual(0);
+      expect(l).toBeLessThanOrEqual(LEVEE_OCCULTATION_M);
+    }
+    expect(l).toBeCloseTo(0, 1);
   });
 });

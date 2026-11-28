@@ -17,8 +17,22 @@ export function rotationYDuCap(capDeg: number): number {
   return -(capDeg * Math.PI) / 180;
 }
 
-/** Vue drone : derrière et au-dessus du coureur, regard vers l'avant. */
-export const DRONE = { recul: 16, hauteur: 22, viseeAvant: 45, viseeHaut: 0 } as const;
+/**
+ * Vue drone : poursuite plongeante — haut au-dessus du coureur et juste derrière lui, regard vers le sol un peu
+ * devant. Le coureur reste dans le tiers bas de l'image et la caméra plonge dans la rue entre les façades
+ * au lieu de raser les toits.
+ */
+export const DRONE = { recul: 8, hauteur: 25, viseeAvant: 10, viseeHaut: 0 } as const;
+/** Levée maximale de la caméra drone quand un bâtiment cache le coureur. */
+export const LEVEE_OCCULTATION_M = 15;
+/** Constante de temps de la levée (montée / descente douces). */
+const LEVEE_TAU_S = 0.8;
+
+/** Rapproche la levée anti-occultation de sa cible : `LEVEE_OCCULTATION_M` si un bâtiment cache le coureur, 0 sinon. */
+export function ajusterLevee(levee: number, occulte: boolean, dt: number): number {
+  const cible = occulte ? LEVEE_OCCULTATION_M : 0;
+  return levee + (cible - levee) * facteurLissage(dt, LEVEE_TAU_S);
+}
 /** Vue coureur : à hauteur des yeux. */
 export const YEUX_M = 1.7;
 const VISEE_COUREUR_M = 20;
