@@ -205,3 +205,20 @@ test('Terminer reste actif pendant la préparation', async ({ page }) => {
   await page.getByTestId('terminer').click();
   await expect(page.getByTestId('retour')).toBeVisible();
 });
+
+test('Effacer retire le jeton gardé sur l’appareil', async ({ page }) => {
+  await simulerReseau(page);
+  await page.goto('/');
+  await page.getByTestId('mode-ville3d').click();
+  await expect(page.getByTestId('v3d-effacer-jeton')).toBeDisabled();
+  await page.getByTestId('v3d-jeton').fill(JETON);
+  await expect(page.getByTestId('v3d-etat-jeton')).toHaveText('Jeton saisi sur cet appareil utilisé.');
+  await page.getByTestId('v3d-effacer-jeton').click();
+  await expect(page.getByTestId('v3d-jeton')).toHaveValue('');
+  // sans jeton intégré (serveur de test) : plus de jeton ; avec un jeton intégré : c'est lui qui sert
+  await expect(page.getByTestId('v3d-etat-jeton')).toHaveText(/Pas de jeton|Jeton intégré au site utilisé/);
+  await expect(page.getByTestId('v3d-effacer-jeton')).toBeDisabled();
+  expect(await page.evaluate(() => localStorage.getItem('running-ludique.v3d.jeton'))).toBeNull();
+  await page.reload();
+  await expect(page.getByTestId('v3d-jeton')).toHaveValue('');
+});

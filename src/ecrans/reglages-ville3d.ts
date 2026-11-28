@@ -28,9 +28,11 @@ export function monterReglagesVille3D(
     <section class="sv-reglages" data-testid="v3d-reglages">
       <h2>Réglages Ville en 3D</h2>
       <p class="sv-note">La ville en 3D photoréaliste de Google, chargée via ton compte gratuit Cesium ion. Le coureur suit le même trajet qu’en Street View.</p>
-      <label class="sv-ligne">Jeton Cesium ion
+      <div class="sv-ligne">
+        <label for="v3d-jeton">Jeton Cesium ion</label>
         <input type="password" id="v3d-jeton" data-testid="v3d-jeton" autocomplete="off" spellcheck="false" placeholder="eyJ…" />
-      </label>
+        <button type="button" id="v3d-effacer-jeton" data-testid="v3d-effacer-jeton">Effacer</button>
+      </div>
       <p class="sv-note" id="v3d-etat-jeton" data-testid="v3d-etat-jeton"></p>
       <details class="sv-aide">
         <summary>Obtenir un jeton Cesium ion (gratuit)</summary>
@@ -51,8 +53,10 @@ export function monterReglagesVille3D(
   const q = <T extends HTMLElement = HTMLElement>(id: string) => hote.querySelector<T>(`#${id}`)!;
   const champ = q<HTMLInputElement>('v3d-jeton');
   const etat = q('v3d-etat-jeton');
+  const effacer = q<HTMLButtonElement>('v3d-effacer-jeton');
   const majJeton = () => {
     const j = lireJetonCesium(s);
+    effacer.disabled = !j;
     etat.textContent = !j
       ? JETON_CESIUM_INTEGRE
         ? 'Jeton intégré au site utilisé (champ facultatif, pour le remplacer).'
@@ -63,6 +67,12 @@ export function monterReglagesVille3D(
   };
   champ.oninput = () => {
     ecrireJetonCesium(s, champ.value);
+    majJeton();
+  };
+  // efface le jeton gardé sur l'appareil : le jeton intégré au site (s'il existe) reprend la main
+  effacer.onclick = () => {
+    ecrireJetonCesium(s, '');
+    champ.value = '';
     majJeton();
   };
 
