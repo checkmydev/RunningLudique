@@ -43,7 +43,7 @@ test('réglages gardés sur l’appareil ; trajet commun avec Street View', asyn
   await page.goto('/');
   await page.getByTestId('mode-ville3d').click();
   await page.getByTestId('v3d-jeton').fill(`  ${JETON}  `);
-  await expect(page.getByTestId('v3d-etat-jeton')).toHaveText('Jeton présent.');
+  await expect(page.getByTestId('v3d-etat-jeton')).toHaveText('Jeton saisi sur cet appareil utilisé.');
   await page.getByTestId('v3d-vue-coureur').check();
   await page.getByTestId('v3d-choix').selectOption('perso');
   await page.getByTestId('v3d-depart').fill('Namur');
@@ -161,4 +161,47 @@ test('casque émulé (Quest 3) : VR seulement, en première personne, la course 
   // l'émulateur recouvre la page pendant la session : clic direct sur le bouton (Terminer quitte aussi le casque)
   await page.getByTestId('terminer').evaluate((b) => (b as HTMLButtonElement).click());
   await expect(page.getByTestId('resume-streetview')).toContainText('Ville 3D — Bruxelles → Paris');
+});
+
+test('préparation du départ : voile « Préparation de la ville… », distance figée, puis la course compte', async ({ page }) => {
+  test.setTimeout(120_000);
+  const appels = await simulerReseau(page);
+  // Cesium ion ne répond jamais : ni tuile ni erreur, la préparation se termine par son délai maximal (30 s)
+  await page.unroute('https://api.cesium.com/**');
+  await page.route('https://api.cesium.com/**', (route) => {
+    appels.cesium.push(route.request().url());
+  });
+  await page.goto('/');
+  await page.evaluate((j) => localStorage.setItem('running-ludique.v3d.jeton', j), JETON);
+  await page.reload();
+  await page.getByTestId('mode-ville3d').click();
+  await page.getByTestId('demarrer-simule').click();
+  const voile = page.getByTestId('v3d-preparation');
+  await expect(voile).toBeVisible({ timeout: 20_000 });
+  await expect(voile).toContainText(/Préparation de la ville… \d+ %/);
+  if (!(await page.getByTestId('auto').evaluate((b) => b.classList.contains('actif')))) await page.getByTestId('auto').click();
+  await page.waitForTimeout(4000);
+  await expect(voile).toBeVisible();
+  await expect(page.getByTestId('distance')).toHaveText('0 m'); // l'Auto tourne, la séance ne compte pas
+  await expect(page.getByTestId('duree')).toHaveText('0:00');
+  expect(appels.cesium.length).toBeGreaterThan(0);
+
+  await expect(voile).toBeHidden({ timeout: 40_000 });
+  await expect.poll(async () => page.getByTestId('distance').textContent(), { timeout: 15_000 }).not.toBe('0 m');
+  await page.getByTestId('terminer').click();
+  await expect(page.getByTestId('resume-streetview')).toContainText('Ville 3D — Bruxelles → Paris');
+});
+
+test('Terminer reste actif pendant la préparation', async ({ page }) => {
+  await simulerReseau(page);
+  await page.unroute('https://api.cesium.com/**');
+  await page.route('https://api.cesium.com/**', () => {}); // jamais de réponse
+  await page.goto('/');
+  await page.evaluate((j) => localStorage.setItem('running-ludique.v3d.jeton', j), JETON);
+  await page.reload();
+  await page.getByTestId('mode-ville3d').click();
+  await page.getByTestId('demarrer-simule').click();
+  await expect(page.getByTestId('v3d-preparation')).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId('terminer').click();
+  await expect(page.getByTestId('retour')).toBeVisible();
 });

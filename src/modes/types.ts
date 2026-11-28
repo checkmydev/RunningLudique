@@ -36,6 +36,11 @@ export interface ModeJeu {
   redimensionner?(): void;
   /** Entrée / sortie du casque pour un mode à scène propre. */
   definirAffichage?(affichage: Affichage, solConnu: boolean): void;
+  /**
+   * Le mode prépare son départ (tuiles à précharger) : tant que c'est vrai — et avant même son montage —
+   * l'écran de course fige la séance comme une pause (mesures ignorées, distance et durée arrêtées).
+   */
+  enPreparation?(): boolean;
   resultat(): ResultatMode | undefined;
   detruire(): void;
 }

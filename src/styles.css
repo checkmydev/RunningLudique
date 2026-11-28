@@ -138,5 +138,12 @@ button.actif { border-color: #ffd166; background: rgba(255, 209, 102, 0.25); }
 .v3d-vues label { display: flex; align-items: center; gap: 0.4rem; }
 .v3d-vues input { width: 1.3rem; height: 1.3rem; }
 .v3d-credits { overflow-wrap: anywhere; }
+/* Préparation du départ : voile léger au-dessus de la ville qui se charge (HUD et boutons restent utilisables). */
+.v3d-preparation {
+  position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); max-width: calc(100% - 2rem);
+  padding: 1rem 1.6rem; border-radius: 16px; background: rgba(27, 42, 74, 0.85); font-size: 1.6rem; font-weight: 700;
+  text-align: center; pointer-events: none;
+}
+.v3d-preparation[hidden] { display: none; }
 /* Attribution Google exigée sur les tuiles 3D : en texte, bien lisible. */
 .v3d-google { font-weight: 700; letter-spacing: 0.02em; }

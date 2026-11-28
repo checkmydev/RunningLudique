@@ -7,6 +7,7 @@ import type { PointOriente } from '../streetview/geo';
 import type { EtatSeance } from '../seance/types';
 import { Hud3D } from '../xr/hud3d';
 import { messageErreurTuiles, texteAttributions, type Attribution } from './erreurs';
+import { poseCameraPrechargement, type MesurePreparation } from './prechargement';
 import { ASSET_GOOGLE_3D } from './reglages';
 import { changerRepere, doitRecentrer, RepereLocal, type Vec3 } from './repere';
 import {
@@ -81,10 +82,28 @@ export const REGLAGES_TUILES = {
   telechargements: 20,
   /** Décodages simultanés sur le fil principal (5 par défaut). */
   decodages: 4,
-  /** Mémoire des tuiles gardées : on décharge au-delà de `maxOctets`, jusqu'à `minOctets`. */
-  minOctets: 300 * 1024 * 1024,
-  maxOctets: 450 * 1024 * 1024,
+  /**
+   * Mémoire des tuiles gardées (en mémoire seulement) : on décharge au-delà de `maxOctets`, jusqu'à `minOctets`.
+   * Marge ajoutée pour la caméra d'anticipation : la bibliothèque ne décharge jamais une tuile utilisée par
+   * une caméra ; cache plein = nouvelles tuiles refusées, d'où l'arrêt temporaire de l'anticipation (voir plus bas).
+   */
+  minOctets: 350 * 1024 * 1024,
+  maxOctets: 550 * 1024 * 1024,
+  /** Résolution de la caméra d'anticipation par rapport à l'écran : détail moyen, moins de données. */
+  resolutionAnticipation: 0.6,
+  /** Cache plein (tuiles refusées) : anticipation coupée pendant ce temps, priorité à ce qui est à l'écran. */
+  pauseAnticipationS: 5,
 } as const;
+
+/** Statistiques de chargement de la bibliothèque (présentes à l'exécution, absentes de ses types). */
+interface StatsTuiles {
+  queued: number;
+  downloading: number;
+  parsing: number;
+  /** Tuiles voulues mais refusées à la dernière mise à jour, le cache étant plein. */
+  refused: number;
+}
+const statsTuiles = (t: TilesRenderer): StatsTuiles => (t as unknown as { stats: StatsTuiles }).stats;
 
 export interface EtatVille {
   /** Message d'erreur à montrer (jeton, quota, réseau), null si tout va bien. */
@@ -129,6 +148,13 @@ export class SceneVille {
   private erreursTuiles = 0;
   private affichage: Affichage = 'ecran';
   private detruite = false;
+  /** Caméras invisibles du préchargement de départ, posées le long du trajet (retirées à la fin de la préparation). */
+  private camerasDepart: Array<{ camera: THREE.PerspectiveCamera; point: PointOriente }> = [];
+  /** Caméra invisible d'anticipation, devant le coureur en course (écran seulement). */
+  private readonly cameraAnticipation = new THREE.PerspectiveCamera(60, 1, 0.3, LOIN_M);
+  private pointAnticipation: PointOriente | null = null;
+  private anticipationBranchee = false;
+  private anticipationEnPauseS = 0;
   readonly etat: EtatVille = { erreur: null, chargement: true, attributions: texteAttributions([]) };
 
   constructor(
@@ -242,7 +268,74 @@ export class SceneVille {
     if (this.repere) this.appliquerRepere();
     tiles.setCamera(this.cameraActive());
     tiles.setResolutionFromRenderer(this.cameraActive(), this.rendu);
+    for (const c of this.camerasDepart) this.brancherCamera(c.camera, 1);
     this.scene.add(tiles.group);
+  }
+
+  /** Inscrit une caméra invisible auprès du moteur de tuiles, à `facteur` × la résolution de l'écran. */
+  private brancherCamera(cam: THREE.PerspectiveCamera, facteur: number): void {
+    if (!this.tiles) return;
+    cam.fov = this.camera.fov;
+    cam.aspect = this.camera.aspect;
+    cam.updateProjectionMatrix();
+    const taille = this.rendu.getDrawingBufferSize(new THREE.Vector2());
+    this.tiles.setCamera(cam);
+    this.tiles.setResolution(cam, Math.max(1, Math.round(taille.x * facteur)), Math.max(1, Math.round(taille.y * facteur)));
+  }
+
+  /**
+   * Préchargement du départ : une caméra invisible par point (vue drone vers l'avant), qui fait charger
+   * les tuiles du début du trajet avant que le coureur n'y soit. Retirées par `finirPreparation()`.
+   */
+  prechargerTrajet(points: readonly PointOriente[]): void {
+    this.finirPreparation();
+    this.camerasDepart = points.map((point) => ({ camera: new THREE.PerspectiveCamera(60, 1, 0.3, LOIN_M), point }));
+    for (const c of this.camerasDepart) this.brancherCamera(c.camera, 1);
+  }
+
+  finirPreparation(): void {
+    for (const c of this.camerasDepart) this.tiles?.deleteCamera(c.camera);
+    this.camerasDepart = [];
+  }
+
+  /** Point du trajet que la caméra d'anticipation doit couvrir (null : pas d'anticipation). */
+  definirAnticipation(point: PointOriente | null): void {
+    this.pointAnticipation = point;
+  }
+
+  /** État du chargement des tuiles, pour la préparation du départ. */
+  mesurePreparation(): MesurePreparation {
+    const t = this.tiles;
+    if (!t) return { progression: 0, enAttente: 0, racine: false, erreur: this.etat.erreur !== null };
+    const { queued, downloading, parsing } = statsTuiles(t);
+    return {
+      progression: t.loadProgress,
+      enAttente: queued + downloading + parsing,
+      racine: t.root !== null,
+      erreur: this.etat.erreur !== null,
+    };
+  }
+
+  /** Pose une caméra invisible au-dessus d'un point du trajet (dans le repère local courant). */
+  private poserCameraInvisible(cam: THREE.PerspectiveCamera, point: PointOriente): void {
+    const p = this.repere!.depuisGeo(point.lat, point.lon, 0);
+    // relief inconnu plus loin : on suppose le sol à la hauteur de celui du coureur
+    const pose = poseCameraPrechargement({ x: p.x, y: this.sol.hauteur, z: p.z }, point.cap);
+    cam.position.set(pose.position.x, pose.position.y, pose.position.z);
+    cam.lookAt(pose.cible.x, pose.cible.y, pose.cible.z);
+    cam.updateMatrixWorld();
+  }
+
+  /** Anticipation active à l'écran seulement, hors pause « cache plein ». */
+  private majCamerasInvisibles(dt: number): void {
+    if (!this.tiles || !this.repere) return;
+    for (const c of this.camerasDepart) this.poserCameraInvisible(c.camera, c.point);
+    this.anticipationEnPauseS = Math.max(0, this.anticipationEnPauseS - dt);
+    const voulue = this.pointAnticipation !== null && this.affichage === 'ecran' && this.anticipationEnPauseS === 0;
+    if (voulue && !this.anticipationBranchee) this.brancherCamera(this.cameraAnticipation, REGLAGES_TUILES.resolutionAnticipation);
+    if (!voulue && this.anticipationBranchee) this.tiles.deleteCamera(this.cameraAnticipation);
+    this.anticipationBranchee = voulue;
+    if (voulue) this.poserCameraInvisible(this.cameraAnticipation, this.pointAnticipation!);
   }
 
   private planifierSur: ((session: XRSession | null) => void) | null = null;
@@ -296,6 +389,8 @@ export class SceneVille {
     this.camera.fov = l < h ? 75 : 60; // portrait : un peu plus large
     this.camera.updateProjectionMatrix();
     this.tiles?.setResolutionFromRenderer(this.camera, this.rendu);
+    for (const c of this.camerasDepart) this.brancherCamera(c.camera, 1);
+    if (this.anticipationBranchee) this.brancherCamera(this.cameraAnticipation, REGLAGES_TUILES.resolutionAnticipation);
   }
 
   /**
@@ -358,7 +453,10 @@ export class SceneVille {
       const cam = this.cameraActive();
       cam.updateMatrixWorld();
       if (xr) this.resolutionXR(cam);
+      this.majCamerasInvisibles(dt);
       this.tiles.update();
+      // cache plein : des tuiles voulues ont été refusées — on coupe l'anticipation un moment
+      if (statsTuiles(this.tiles).refused > 0 && this.anticipationBranchee) this.anticipationEnPauseS = REGLAGES_TUILES.pauseAnticipationS;
     }
     this.attributionsS += dt;
     if (this.attributionsS >= ATTRIBUTIONS_S && this.tiles) {

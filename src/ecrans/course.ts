@@ -64,6 +64,13 @@ export async function afficherCourse(
 
   let monde: Monde | null = null;
   let monte = false; // le mode de jeu est installé (après le chargement des modèles)
+  /**
+   * Préparation du départ par le mode (Ville en 3D : tuiles préchargées) : séance figée comme en pause.
+   * Les mesures sont ignorées et la séance « suspendue » à chacune, si bien que la première mesure
+   * après la préparation repart sans compter le temps passé (même mécanisme qu'une reconnexion).
+   * L'Auto simulé garde sa propre horloge ; seul ce que la séance compte est arrêté. Terminer reste actif.
+   */
+  const enPreparation = () => !!mode.enPreparation && (!monte || mode.enPreparation());
 
   const seance = new Seance();
   let etat: EtatSeance = seance.etat();
@@ -158,7 +165,12 @@ export async function afficherCourse(
     sourceActive = src;
     reglagesSimules = null;
     src.surMesure((m) => {
-      if (sourceActive === src && !masqueParCasque) etat = seance.recevoir(m);
+      if (sourceActive !== src || masqueParCasque) return;
+      if (enPreparation()) {
+        seance.suspendre();
+        return;
+      }
+      etat = seance.recevoir(m);
     });
     src.surDeconnexion(() => {
       if (sourceActive === src) void gererDeconnexion(src);

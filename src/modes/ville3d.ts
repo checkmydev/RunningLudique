@@ -12,7 +12,16 @@ import {
   type Stockage,
 } from '../streetview/reglages';
 import { texteAttributions } from '../ville3d/erreurs';
-import { jetonCesiumEffectif, lireVue } from '../ville3d/reglages';
+import {
+  avancerPreparation,
+  distanceAnticipation,
+  jetonDeRepli,
+  nouvellePreparation,
+  NOTE_REPLI,
+  positionsPrechargement,
+  type MesurePreparation,
+} from '../ville3d/prechargement';
+import { JETON_CESIUM_INTEGRE, jetonCesiumEffectif, lireJetonCesium, lireVue } from '../ville3d/reglages';
 import type { SceneVille } from '../ville3d/scene';
 import type { ContexteScene, ModeJeu } from './types';
 
@@ -22,6 +31,8 @@ type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 const SAUVEGARDE_TOUS_LES_M = 50;
 /** Fenêtre de calcul du cap (lisse les zigzags de la géométrie OSRM). */
 const FENETRE_CAP_M = 15;
+/** Durée d'affichage de la note « jeton saisi refusé — jeton intégré utilisé ». */
+const NOTE_REPLI_S = 10;
 
 /**
  * Prototype « Ville en 3D » : le coureur animé suit le trajet (le même qu'en Street View, même progression)
@@ -44,8 +55,23 @@ export class ModeVille3D implements ModeJeu {
   /** Erreur hors tuiles (trajet, WebGL). */
   private erreur: string | null = null;
   private affichage: Affichage = 'ecran';
-  private textes = { progression: '', message: '', credits: '' };
-  private el: { message: HTMLElement; progression: HTMLElement; avance: HTMLElement; credits: HTMLElement } | null = null;
+  private textes = { progression: '', message: '', credits: '', preparation: '' };
+  private el: {
+    message: HTMLElement;
+    progression: HTMLElement;
+    avance: HTMLElement;
+    credits: HTMLElement;
+    preparation: HTMLElement;
+  } | null = null;
+  /**
+   * Préparation du départ : les tuiles du début du trajet se chargent pendant que la séance est figée
+   * (l'écran de course ignore les mesures tant que `enPreparation()` est vrai).
+   */
+  private preparation = nouvellePreparation();
+  /** Jeton de la scène en cours, et repli déjà tenté sur le jeton intégré. */
+  private jetonUtilise = '';
+  private repliFait = false;
+  private noteRepliS = 0;
 
   constructor(
     private readonly stockage: Stockage,
@@ -59,6 +85,8 @@ export class ModeVille3D implements ModeJeu {
       const { SceneVille } = await import('../ville3d/scene');
       return new SceneVille(ctx.moteur, ctx.modeles, jeton, vue);
     },
+    /** Jeton intégré au site (remplaçable pour les tests). */
+    private readonly jetonIntegre: string = JETON_CESIUM_INTEGRE,
   ) {}
 
   monter(ecran: HTMLElement, _monde: unknown, _manettes: unknown, scene: ContexteScene | null = null): void {
@@ -70,7 +98,8 @@ export class ModeVille3D implements ModeJeu {
          <div data-testid="v3d-progression">Chargement du trajet…</div>
          <div class="sv-barre"><div class="sv-avance"></div></div>
          <div class="sv-credits v3d-credits" data-testid="v3d-credits"><span class="v3d-google">Google</span> <span></span></div>
-       </div>`,
+       </div>
+       <div class="v3d-preparation" data-testid="v3d-preparation">Préparation de la ville… 0 %</div>`,
     );
     const q = (sel: string) => ecran.querySelector<HTMLElement>(sel)!;
     this.el = {
@@ -78,6 +107,7 @@ export class ModeVille3D implements ModeJeu {
       progression: q('[data-testid="v3d-progression"]'),
       avance: q('.sv-trajet .sv-avance'),
       credits: q('[data-testid="v3d-credits"] span:last-child'),
+      preparation: q('[data-testid="v3d-preparation"]'),
     };
     this.el.credits.textContent = texteAttributions([]);
     this.contexte = scene;
@@ -102,12 +132,18 @@ export class ModeVille3D implements ModeJeu {
     this.departM = Math.min(lireProgression(this.stockage, trajet.id), this.poly.longueurM);
     this.positionM = this.sauveeM = this.departM;
 
-    const jeton = jetonCesiumEffectif(this.stockage);
+    const jeton = jetonCesiumEffectif(this.stockage, this.jetonIntegre);
     if (!this.contexte) return;
     if (!jeton) {
       this.erreur = 'Ville 3D : aucun jeton Cesium ion — ajoute-le dans les réglages de l’accueil. La séance continue.';
       return;
     }
+    await this.lancerScene(jeton);
+  }
+
+  private async lancerScene(jeton: string): Promise<void> {
+    if (!this.contexte || !this.poly) return;
+    this.jetonUtilise = jeton;
     try {
       const scene = await this.creerScene(this.contexte, jeton, lireVue(this.stockage));
       if (this.detruit) {
@@ -115,6 +151,7 @@ export class ModeVille3D implements ModeJeu {
         return;
       }
       if (this.affichage !== 'ecran') scene.definirAffichage(this.affichage, true);
+      if (!this.preparation.finie) scene.prechargerTrajet(positionsPrechargement(this.poly, this.departM));
       this.scene = scene;
     } catch (e) {
       console.error('Ville 3D : échec du démarrage de la scène', e);
@@ -123,18 +160,68 @@ export class ModeVille3D implements ModeJeu {
     }
   }
 
+  /** Vrai tant que les tuiles du départ se préparent : la séance ne compte rien (voir l'écran de course). */
+  enPreparation(): boolean {
+    return !this.preparation.finie;
+  }
+
+  /** Jeton saisi refusé alors qu'un jeton intégré existe : une seule relance de la scène avec ce dernier. */
+  private verifierRepli(): void {
+    const scene = this.scene;
+    if (!scene) return;
+    const repli = jetonDeRepli({
+      erreur: scene.etat.erreur,
+      jetonUtilise: this.jetonUtilise,
+      jetonSaisi: lireJetonCesium(this.stockage),
+      integre: this.jetonIntegre,
+      dejaReessaye: this.repliFait,
+    });
+    if (!repli) return;
+    this.repliFait = true;
+    this.noteRepliS = NOTE_REPLI_S;
+    this.scene = null;
+    scene.detruire();
+    void this.lancerScene(repli);
+  }
+
+  /** Avance la préparation du départ ; à la fin, retire les caméras de préchargement et le voile. */
+  private avancerPreparation(dt: number): void {
+    if (this.preparation.finie) return;
+    const mesure: MesurePreparation = this.erreur
+      ? { progression: 1, enAttente: 0, racine: false, erreur: true }
+      : (this.scene?.mesurePreparation() ?? { progression: 0, enAttente: 0, racine: false, erreur: false });
+    this.preparation = avancerPreparation(this.preparation, dt, mesure);
+    const el = this.el!.preparation;
+    if (this.preparation.finie) {
+      this.scene?.finirPreparation();
+      el.hidden = true;
+      return;
+    }
+    const texte = `Préparation de la ville… ${this.preparation.pourcent} %`;
+    if (this.ecrire('preparation', el, texte)) this.scene?.hud.message(texte); // aussi dans le casque
+  }
+
   image(dt: number, etat: EtatSeance): void {
     if (!this.el) return;
     const { poly, trajet } = this;
+    this.verifierRepli();
+    this.avancerPreparation(dt);
+    this.noteRepliS = Math.max(0, this.noteRepliS - dt);
     let msg = this.erreur ?? '';
     if (poly && trajet) {
       const d = avancerSurTrajet(this.departM, etat.distanceM, poly.longueurM);
       this.positionM = d;
-      this.scene?.mettreAJour(poly.pointA(d, FENETRE_CAP_M), etat.enPause ? 0 : etat.vitesseKmh, dt, etat);
+      const vitesse = etat.enPause ? 0 : etat.vitesseKmh;
+      // en course, une caméra invisible fait charger les tuiles là où l'on sera dans ~1 min
+      this.scene?.definirAnticipation(
+        this.preparation.finie && d < poly.longueurM ? poly.pointA(d + distanceAnticipation(vitesse), FENETRE_CAP_M) : null,
+      );
+      this.scene?.mettreAJour(poly.pointA(d, FENETRE_CAP_M), vitesse, dt, etat);
       const s = this.scene?.etat;
       if (!msg && s?.erreur) msg = s.erreur;
+      if (!msg && this.noteRepliS > 0) msg = NOTE_REPLI;
       if (!msg && d >= poly.longueurM) msg = `Arrivée à ${trajet.arrivee} !`;
-      if (!msg && s?.chargement) msg = 'Chargement de la ville en 3D…';
+      if (!msg && s?.chargement && this.preparation.finie) msg = 'Chargement de la ville en 3D…';
       if (s) this.ecrire('credits', this.el.credits, s.attributions);
       const texte = `${trajet.depart} ▸ ${formaterKm(d)} km / ${formaterKm(poly.longueurM)} km`;
       if (this.ecrire('progression', this.el.progression, texte)) {
@@ -150,7 +237,7 @@ export class ModeVille3D implements ModeJeu {
   }
 
   /** Met à jour un texte seulement s'il change ; renvoie vrai si changé. */
-  private ecrire(cle: 'progression' | 'message' | 'credits', el: HTMLElement, texte: string): boolean {
+  private ecrire(cle: 'progression' | 'message' | 'credits' | 'preparation', el: HTMLElement, texte: string): boolean {
     if (this.textes[cle] === texte) return false;
     this.textes[cle] = texte;
     el.textContent = texte;
