@@ -1,5 +1,13 @@
 import type { Stockage } from '../streetview/reglages';
-import { ecrireJetonCesium, ecrireVue, jetonCesiumPlausible, lireJetonCesium, lireVue } from '../ville3d/reglages';
+import {
+  ecrireJetonCesium,
+  ecrireVue,
+  JETON_CESIUM_INTEGRE,
+  jetonCesiumEffectif,
+  jetonCesiumPlausible,
+  lireJetonCesium,
+  lireVue,
+} from '../ville3d/reglages';
 import { monterChoixTrajet } from './choix-trajet';
 
 type Fetch = (url: string) => Promise<Response>;
@@ -46,9 +54,11 @@ export function monterReglagesVille3D(
   const majJeton = () => {
     const j = lireJetonCesium(s);
     etat.textContent = !j
-      ? 'Pas de jeton : le mode ne peut pas démarrer.'
+      ? JETON_CESIUM_INTEGRE
+        ? 'Jeton intégré au site utilisé (champ facultatif, pour le remplacer).'
+        : 'Pas de jeton : le mode ne peut pas démarrer.'
       : jetonCesiumPlausible(j)
-        ? 'Jeton présent.'
+        ? 'Jeton saisi sur cet appareil utilisé.'
         : 'Jeton présent mais inattendu (un jeton Cesium ion commence par « eyJ »).';
   };
   champ.oninput = () => {
@@ -75,7 +85,7 @@ export function monterReglagesVille3D(
 
   return {
     verifier() {
-      if (!lireJetonCesium(s)) return SANS_JETON_CESIUM;
+      if (!jetonCesiumEffectif(s)) return SANS_JETON_CESIUM;
       return trajet.verifier('Ville en 3D');
     },
     rafraichir,

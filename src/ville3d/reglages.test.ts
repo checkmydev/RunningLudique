@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Stockage } from '../streetview/reglages';
-import { CLES_VILLE, ecrireJetonCesium, ecrireVue, jetonCesiumPlausible, lireJetonCesium, lireVue } from './reglages';
+import {
+  CLES_VILLE,
+  ecrireJetonCesium,
+  ecrireVue,
+  jetonCesiumEffectif,
+  jetonCesiumPlausible,
+  lireJetonCesium,
+  lireVue,
+} from './reglages';
 
 function stockageMemoire(): Stockage & { donnees: Map<string, string> } {
   const donnees = new Map<string, string>();
@@ -33,6 +41,15 @@ describe('jeton Cesium ion', () => {
     expect(lireJetonCesium(s)).toBe('eyJabc.def.ghi');
     ecrireJetonCesium(s, '   ');
     expect(s.donnees.has(CLES_VILLE.jeton)).toBe(false);
+  });
+
+  it('jeton effectif : celui saisi, sinon le jeton intégré au site', () => {
+    const s = stockageMemoire();
+    expect(jetonCesiumEffectif(s, '')).toBe('');
+    expect(jetonCesiumEffectif(s, ' eyJintegre.a.b ')).toBe('eyJintegre.a.b');
+    ecrireJetonCesium(s, 'eyJsaisi.c.d');
+    expect(jetonCesiumEffectif(s, 'eyJintegre.a.b')).toBe('eyJsaisi.c.d');
+    expect(jetonCesiumEffectif(casse, 'eyJintegre.a.b')).toBe('eyJintegre.a.b');
   });
 
   it('stockage indisponible : pas d’exception', () => {

@@ -12,7 +12,7 @@ import {
   type Stockage,
 } from '../streetview/reglages';
 import { texteAttributions } from '../ville3d/erreurs';
-import { lireJetonCesium, lireVue } from '../ville3d/reglages';
+import { jetonCesiumEffectif, lireVue } from '../ville3d/reglages';
 import type { SceneVille } from '../ville3d/scene';
 import type { ContexteScene, ModeJeu } from './types';
 
@@ -102,7 +102,7 @@ export class ModeVille3D implements ModeJeu {
     this.departM = Math.min(lireProgression(this.stockage, trajet.id), this.poly.longueurM);
     this.positionM = this.sauveeM = this.departM;
 
-    const jeton = lireJetonCesium(this.stockage);
+    const jeton = jetonCesiumEffectif(this.stockage);
     if (!this.contexte) return;
     if (!jeton) {
       this.erreur = 'Ville 3D : aucun jeton Cesium ion — ajoute-le dans les réglages de l’accueil. La séance continue.';

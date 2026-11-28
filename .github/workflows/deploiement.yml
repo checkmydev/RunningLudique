@@ -22,6 +22,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          # Jeton Cesium ion intégré au site (secret du dépôt) ; lisible dans le code publié,
+          # donc limité dans Cesium ion à la lecture de l'asset Google et à https://checkmydev.github.io
+          VITE_CESIUM_TOKEN: ${{ secrets.VITE_CESIUM_TOKEN }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

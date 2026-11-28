@@ -23,6 +23,18 @@ export function lireJetonCesium(s: Stockage): string {
   }
 }
 
+/**
+ * Jeton intégré au site au moment de la construction (secret GitHub `VITE_CESIUM_TOKEN`, jamais dans le dépôt).
+ * Il est lisible dans le code publié : il doit être limité dans Cesium ion (lecture seule, asset Google,
+ * adresse autorisée https://checkmydev.github.io).
+ */
+export const JETON_CESIUM_INTEGRE: string = (import.meta.env.VITE_CESIUM_TOKEN ?? '').trim();
+
+/** Le jeton à utiliser : celui saisi sur cet appareil s'il existe, sinon celui intégré au site. */
+export function jetonCesiumEffectif(s: Stockage, integre: string = JETON_CESIUM_INTEGRE): string {
+  return lireJetonCesium(s) || integre.trim();
+}
+
 export function ecrireJetonCesium(s: Stockage, jeton: string): void {
   const propre = jeton.trim();
   try {
