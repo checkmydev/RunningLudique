@@ -21,7 +21,8 @@ import {
   positionsPrechargement,
   type MesurePreparation,
 } from '../ville3d/prechargement';
-import { JETON_CESIUM_INTEGRE, jetonCesiumEffectif, lireJetonCesium, lireVue } from '../ville3d/reglages';
+import { ecrireVue, JETON_CESIUM_INTEGRE, jetonCesiumEffectif, lireJetonCesium, lireVue } from '../ville3d/reglages';
+import { autreVue } from '../ville3d/suivi';
 import type { SceneVille } from '../ville3d/scene';
 import type { ContexteScene, ModeJeu } from './types';
 
@@ -110,6 +111,7 @@ export class ModeVille3D implements ModeJeu {
       preparation: q('[data-testid="v3d-preparation"]'),
     };
     this.el.credits.textContent = texteAttributions([]);
+    this.monterBoutonVue(ecran);
     this.contexte = scene;
     if (!scene) this.erreur = 'Ville 3D : WebGL indisponible sur cet appareil, la ville ne peut pas s’afficher. La séance continue.';
     void this.demarrer();
@@ -274,7 +276,38 @@ export class ModeVille3D implements ModeJeu {
     };
   }
 
+  /** Bouton « Vue » (et touche V) : bascule drone / première personne pendant la course, choix mémorisé. */
+  private monterBoutonVue(ecran: HTMLElement): void {
+    const bouton = document.createElement('button');
+    bouton.dataset.testid = 'v3d-basculer-vue';
+    const libeller = () => {
+      const vue = lireVue(this.stockage);
+      bouton.textContent = vue === 'drone' ? 'Vue : drone' : 'Vue : 1re personne';
+      bouton.setAttribute('aria-label', vue === 'drone' ? 'Passer en première personne' : 'Passer en vue drone');
+    };
+    const basculer = () => {
+      const vue = autreVue(lireVue(this.stockage));
+      ecrireVue(this.stockage, vue);
+      this.scene?.definirVue(vue);
+      libeller();
+    };
+    bouton.onclick = () => {
+      basculer();
+      bouton.blur(); // les touches de jeu ne doivent pas « recliquer » le bouton
+    };
+    const surTouche = (ev: KeyboardEvent) => {
+      if (ev.code === 'KeyV' && !ev.repeat && !ev.ctrlKey && !ev.metaKey && !ev.altKey) basculer();
+    };
+    window.addEventListener('keydown', surTouche);
+    this.nettoyerVue = () => window.removeEventListener('keydown', surTouche);
+    libeller();
+    (ecran.querySelector('.actions') ?? ecran).prepend(bouton);
+  }
+
+  private nettoyerVue: () => void = () => undefined;
+
   detruire(): void {
+    this.nettoyerVue();
     this.detruit = true;
     this.sauver();
     this.scene?.detruire();

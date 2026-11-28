@@ -12,6 +12,7 @@ import { ASSET_GOOGLE_3D } from './reglages';
 import { changerRepere, doitRecentrer, RepereLocal, type Vec3 } from './repere';
 import {
   ajusterLevee,
+  coureurVisible,
   departRayon,
   LEVEE_SANS_SOL_M,
   lisserCap,
@@ -426,6 +427,10 @@ export class SceneVille {
     this.porteur.rotation.y = rotationYDuCap(this.cap);
     this.coureur.animer(vitesseKmh, dt);
     this.coureur.groupe.scale.setScalar(drone ? ECHELLE_COUREUR_DRONE : 1);
+    // première personne (vue coureur ou casque) : la caméra est dans sa tête, on ne le montre pas
+    const montrer = coureurVisible(this.vue, this.affichage);
+    this.coureur.groupe.visible = montrer;
+    this.coureur.ombreAuSol.visible = montrer;
     const visibles = this.tiles?.visibleTiles.size ?? 0;
     this.solSecours.visible = visibles === 0;
     this.halo.visible = drone;

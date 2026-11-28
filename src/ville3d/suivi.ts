@@ -145,3 +145,16 @@ export function departRayon(sol: Pick<SolLisse, 'hauteur' | 'estConnu' | 'sansMe
   if (!sol.estConnu || sol.sansMesureS > SOL_PERDU_S) return sol.hauteur + RAYON_HAUT_M;
   return sol.hauteur + RAYON_AU_DESSUS_M;
 }
+
+/**
+ * Le coureur n'est montré qu'en vue drone sur l'écran : en première personne (vue coureur, ou casque),
+ * la caméra est dans sa tête.
+ */
+export function coureurVisible(vue: VueVille, affichage: string): boolean {
+  return vue === 'drone' && affichage === 'ecran';
+}
+
+/** L'autre vue (bouton « Vue » de l'écran de course). */
+export function autreVue(vue: VueVille): VueVille {
+  return vue === 'drone' ? 'coureur' : 'drone';
+}

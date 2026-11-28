@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   ajusterLevee,
+  autreVue,
+  coureurVisible,
   departRayon,
   directionCap,
   DRONE,
@@ -202,5 +204,19 @@ describe('ajusterLevee', () => {
       expect(l).toBeLessThanOrEqual(LEVEE_OCCULTATION_M);
     }
     expect(l).toBeCloseTo(0, 1);
+  });
+});
+
+describe('vue première personne', () => {
+  it('le coureur n’est visible qu’en vue drone sur écran', () => {
+    expect(coureurVisible('drone', 'ecran')).toBe(true);
+    expect(coureurVisible('coureur', 'ecran')).toBe(false);
+    expect(coureurVisible('drone', 'vr')).toBe(false);
+    expect(coureurVisible('coureur', 'vr')).toBe(false);
+  });
+
+  it('bascule entre les deux vues', () => {
+    expect(autreVue('drone')).toBe('coureur');
+    expect(autreVue('coureur')).toBe('drone');
   });
 });
