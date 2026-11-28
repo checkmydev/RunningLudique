@@ -135,3 +135,30 @@ test('Cesium ion répond, Google refuse (quota) : passage par la clé fournie, m
   await page.getByTestId('terminer').click();
   await expect(page.getByTestId('retour')).toBeVisible();
 });
+
+test('casque émulé (Quest 3) : VR seulement, en première personne, la course continue', async ({ page }) => {
+  test.setTimeout(120_000); // rendu logiciel lent en headless
+  await page.addInitScript({ path: 'node_modules/iwer/build/iwer.min.js' });
+  await page.addInitScript(() => {
+    const w = window as unknown as { IWER: { XRDevice: new (c: unknown) => { installRuntime(o: object): void }; metaQuest3: unknown } };
+    new w.IWER.XRDevice(w.IWER.metaQuest3).installRuntime({ forceInstall: true });
+  });
+  await simulerReseau(page); // Cesium injoignable : la scène tourne sans tuiles
+  await page.goto('/');
+  await page.evaluate((j) => localStorage.setItem('running-ludique.v3d.jeton', j), JETON);
+  await page.reload();
+  await page.getByTestId('mode-ville3d').click();
+  await page.getByTestId('demarrer-simule').click();
+  await expect(page.getByTestId('entrer-vr')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('entrer-passthrough')).toHaveCount(0);
+  await page.getByTestId('entrer-vr').click();
+  await expect(page.getByTestId('securite-xr')).toBeVisible();
+  await page.getByTestId('securite-ok').click();
+  await expect(page.locator('.course')).toHaveAttribute('data-xr', 'vr', { timeout: 30_000 });
+  if (!(await page.getByTestId('auto').evaluate((b) => b.classList.contains('actif')))) await page.getByTestId('auto').click();
+  const avant = await page.getByTestId('distance').textContent();
+  await expect(page.getByTestId('distance')).not.toHaveText(avant ?? '', { timeout: 20_000 });
+  // l'émulateur recouvre la page pendant la session : clic direct sur le bouton (Terminer quitte aussi le casque)
+  await page.getByTestId('terminer').evaluate((b) => (b as HTMLButtonElement).click());
+  await expect(page.getByTestId('resume-streetview')).toContainText('Ville 3D — Bruxelles → Paris');
+});
